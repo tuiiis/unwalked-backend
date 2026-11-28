@@ -127,6 +127,10 @@ erDiagram
         varchar recommendation_type
         varchar action
         integer category_id FK
+        varchar novelty_distance
+        varchar novelty_area
+        varchar novelty_recency
+        varchar novelty_category
         date received_on
     }
     feedback_daily_total {
@@ -135,6 +139,10 @@ erDiagram
         varchar recommendation_type
         varchar action
         integer category_id FK
+        varchar novelty_distance
+        varchar novelty_area
+        varchar novelty_recency
+        varchar novelty_category
         integer event_count
     }
 ```
@@ -185,8 +193,8 @@ Transactions follow the unit of work.
 | `building` | Footprint is a valid polygon, external id is unique | `CHECK`, unique index |
 | `region_pack` | Version is positive and unique within the region, one current pack per region, size is positive, `sha256` is 64 lowercase hex characters | `CHECK`, unique indexes, trigger |
 | `user_account` | Email is lowercase and unique, password is stored only as a hash | `CHECK`, unique index, API |
-| `recommendation_feedback` | Type and action from the fixed list, date has day precision, no coordinates and no account | `CHECK`, schema has no such columns |
-| `feedback_daily_total` | Count is positive, one row per day, type, action and category | `CHECK`, unique index |
+| `recommendation_feedback` | Type, action and novelty levels from fixed lists, date has day precision, no coordinates and no account | `CHECK`, schema has no such columns |
+| `feedback_daily_total` | Count is positive, one row per day, type, action, category and novelty levels | `CHECK`, unique index |
 
 Rows that break an expectation are rejected, not repaired. The catalogue loader skips such rows and reports how many it skipped.
 
@@ -197,7 +205,7 @@ Data moves through three layers. Each layer has its own tables and its own reade
 | Layer | Server | Phone (Room) |
 |---|---|---|
 | Raw | `recommendation_feedback`, one row per reaction as the phone sent it | `point`, one row per location fix |
-| Processed | `feedback_daily_total`, counts per day, type, action and category | `stay` and `cell`, stays detected from points and visit counts per H3 cell |
+| Processed | `feedback_daily_total`, counts per day, type, action, category and novelty levels | `stay` and `cell`, stays detected from points and visit counts per H3 cell |
 | Reporting | `v_feedback_summary`, raw and aggregated counts together for the analyst | Statistics and heat map screens read `cell` |
 
 On the server the move from raw to processed is the `aggregate_feedback` procedure. It takes reactions received before a cutoff date, adds them to the daily totals and deletes the raw rows in one statement. Raw rows therefore live only for the retention window, and the analyst never has to know where a count came from because the view unites both tables.
@@ -314,7 +322,13 @@ One anonymous reaction to a recommendation, used for the research part of the th
 | recommendation_type | varchar(32) | no | `nearby_new_place`, `along_habitual_route`, `unvisited_cell` or `walking_route` |
 | action | varchar(16) | no | `accepted`, `dismissed` or `visited` |
 | category_id | integer | yes | Category of the recommended place, `ON DELETE SET NULL` |
+| novelty_distance | varchar(8) | yes | `low`, `medium` or `high`: how far the place is from streets the user walks often |
+| novelty_area | varchar(8) | yes | `low`, `medium` or `high`: how little of the surrounding area the user has walked |
+| novelty_recency | varchar(8) | yes | `low`, `medium` or `high`: how long ago the user was last near the place |
+| novelty_category | varchar(8) | yes | `low`, `medium` or `high`: how rarely the user has stopped at places of this category |
 | received_on | date | no | Day only, no time, to avoid linking reactions to sessions |
+
+The phone computes the four novelty levels and sends only the level, never the distance, the date or the area behind it. A level is missing when the phone could not compute it.
 
 ### feedback_daily_total
 
@@ -327,9 +341,10 @@ Daily counts of reactions older than the retention window. The `aggregate_feedba
 | recommendation_type | varchar(32) | no | Same values as in `recommendation_feedback` |
 | action | varchar(16) | no | Same values as in `recommendation_feedback` |
 | category_id | integer | yes | Category, `ON DELETE SET NULL` |
+| novelty_distance, novelty_area, novelty_recency, novelty_category | varchar(8) | yes | Same values as in `recommendation_feedback` |
 | event_count | integer | no | Number of reactions, positive |
 
-The combination of day, type, action and category is unique, with `NULLS NOT DISTINCT`, so reactions without a category also land in a single row.
+The combination of day, type, action, category and the four novelty levels is unique, with `NULLS NOT DISTINCT`, so reactions without a category also land in a single row.
 
 ## Indexes
 
@@ -342,7 +357,7 @@ The combination of day, type, action and category is unique, with `NULLS NOT DIS
 | `ix_place_alternate_category_category_id_place_id` | Filter places by category |
 | `ix_recommendation_feedback_received_on_recommendation_type` | Statistics for a date range |
 | `ux_region_pack_current` (partial, `WHERE is_current`) | Guarantees one current pack per region |
-| `ux_feedback_daily_total_day_type_action_category` (`NULLS NOT DISTINCT`) | Target of the upsert in `aggregate_feedback` |
+| `ux_feedback_daily_total_group` (`NULLS NOT DISTINCT`) | Target of the upsert in `aggregate_feedback` |
 | Unique indexes on natural keys | `region.code`, `category.code`, `place.external_id`, `building.external_id`, `user_account.email`, `recommendation_feedback.event_id`, `region_pack.object_key`, `region_pack (region_id, version)` |
 | Indexes on foreign keys | Fast cascades and joins |
 

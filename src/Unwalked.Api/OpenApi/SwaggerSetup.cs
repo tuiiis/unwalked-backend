@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
@@ -24,7 +25,7 @@ public static class SwaggerSetup
             options.SwaggerDoc(DocumentName, new OpenApiInfo
             {
                 Title = "Places and sharing API",
-                Version = "1.2.0",
+                Version = "1.3.0",
                 Description = "Place catalogue queries, catalogue areas, achievement share links and anonymous recommendation feedback for the mobile app.",
                 Contact = new OpenApiContact { Name = "Tatsiana Halaburda", Url = new Uri("https://ehu.lt") },
                 License = new OpenApiLicense { Name = "MIT", Url = new Uri("https://opensource.org/licenses/MIT") },
@@ -111,10 +112,16 @@ public static class SwaggerSetup
                 return;
             }
 
-            foreach (var (name, property) in schema.Properties.Where(entry => !entry.Value.Nullable))
+            foreach (var (name, property) in schema.Properties.Where(entry => !entry.Value.Nullable && !IsNullableReference(context.Type, entry.Key)))
             {
                 schema.Required.Add(name);
             }
+        }
+
+        private static bool IsNullableReference(Type type, string name)
+        {
+            var member = type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+            return member is not null && new NullabilityInfoContext().Create(member).ReadState == NullabilityState.Nullable;
         }
     }
 

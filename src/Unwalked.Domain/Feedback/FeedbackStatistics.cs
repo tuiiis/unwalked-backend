@@ -16,6 +16,17 @@ public sealed record RecommendationTypeStats(
     double? AcceptanceRate,
     double? VisitRate);
 
+public sealed record NoveltyCount(NoveltyMeasure Measure, NoveltyLevel Level, FeedbackAction Action, long Count);
+
+public sealed record NoveltyLevelStats(
+    NoveltyMeasure Measure,
+    NoveltyLevel Level,
+    long Accepted,
+    long Dismissed,
+    long Visited,
+    double? AcceptanceRate,
+    double? VisitRate);
+
 /// <summary>
 /// Turns raw feedback counts into the rates used in the study.
 /// </summary>
@@ -32,6 +43,22 @@ public static class FeedbackStatistics
 
         return Enum.GetValues<RecommendationType>()
             .Select(type => Summarize(type, byType.GetValueOrDefault(type) ?? []))
+            .ToList();
+    }
+
+    public static IReadOnlyList<NoveltyLevelStats> SummarizeNovelty(IEnumerable<NoveltyCount> counts)
+    {
+        var list = counts.ToList();
+        return Enum.GetValues<NoveltyMeasure>()
+            .SelectMany(_ => Enum.GetValues<NoveltyLevel>(), (measure, level) => (measure, level))
+            .Select(key =>
+            {
+                var matching = list.Where(count => count.Measure == key.measure && count.Level == key.level).ToList();
+                var accepted = Sum(matching, FeedbackAction.Accepted);
+                var dismissed = Sum(matching, FeedbackAction.Dismissed);
+                var visited = Sum(matching, FeedbackAction.Visited);
+                return new NoveltyLevelStats(key.measure, key.level, accepted, dismissed, visited, Ratio(accepted, accepted + dismissed), Ratio(visited, accepted));
+            })
             .ToList();
     }
 
@@ -52,6 +79,9 @@ public static class FeedbackStatistics
     }
 
     private static long Sum(IEnumerable<FeedbackCount> counts, FeedbackAction action) =>
+        counts.Where(count => count.Action == action).Sum(count => count.Count);
+
+    private static long Sum(IEnumerable<NoveltyCount> counts, FeedbackAction action) =>
         counts.Where(count => count.Action == action).Sum(count => count.Count);
 
     private static double? Ratio(long numerator, long denominator) =>

@@ -41,6 +41,34 @@ public class FeedbackServiceTests
     }
 
     [Test]
+    public async Task Submit_StoresNoveltyLevels()
+    {
+        var novelty = new SubmitNovelty("high", " Medium ", null, "low");
+
+        await service.SubmitAsync(new SubmitFeedbackCommand(Guid.NewGuid(), "nearby_new_place", "accepted", null, novelty), CancellationToken.None);
+
+        var stored = feedback.Entries.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(stored.NoveltyDistance, Is.EqualTo(NoveltyLevel.High));
+            Assert.That(stored.NoveltyArea, Is.EqualTo(NoveltyLevel.Medium));
+            Assert.That(stored.NoveltyRecency, Is.Null);
+            Assert.That(stored.NoveltyCategory, Is.EqualTo(NoveltyLevel.Low));
+        });
+    }
+
+    [Test]
+    public void Submit_RejectsUnknownNoveltyLevel()
+    {
+        var novelty = new SubmitNovelty(null, null, "ancient", null);
+
+        var error = Assert.ThrowsAsync<DomainValidationException>(() =>
+            service.SubmitAsync(new SubmitFeedbackCommand(Guid.NewGuid(), "nearby_new_place", "accepted", null, novelty), CancellationToken.None));
+
+        Assert.That(error!.Field, Is.EqualTo("novelty.recency"));
+    }
+
+    [Test]
     public async Task Submit_IsIdempotentByEventId()
     {
         var command = new SubmitFeedbackCommand(Guid.NewGuid(), "walking_route", "dismissed", null);
@@ -100,7 +128,28 @@ public class FeedbackServiceTests
 
         var stats = await service.GetStatsAsync(Today, Today, CancellationToken.None);
 
-        Assert.That(stats.Single(row => row.RecommendationType == RecommendationType.UnvisitedCell).AcceptanceRate, Is.EqualTo(0.5));
+        Assert.That(stats.Types.Single(row => row.RecommendationType == RecommendationType.UnvisitedCell).AcceptanceRate, Is.EqualTo(0.5));
+    }
+
+    [Test]
+    public async Task Stats_SummarizesNoveltyLevels()
+    {
+        var high = new SubmitNovelty("high", null, null, null);
+        await service.SubmitAsync(new SubmitFeedbackCommand(Guid.NewGuid(), "nearby_new_place", "accepted", null, high), CancellationToken.None);
+        await service.SubmitAsync(new SubmitFeedbackCommand(Guid.NewGuid(), "nearby_new_place", "dismissed", null, high), CancellationToken.None);
+        await service.SubmitAsync(new SubmitFeedbackCommand(Guid.NewGuid(), "nearby_new_place", "dismissed", null, high), CancellationToken.None);
+        await service.SubmitAsync(new SubmitFeedbackCommand(Guid.NewGuid(), "nearby_new_place", "visited", null, high), CancellationToken.None);
+
+        var stats = await service.GetStatsAsync(Today, Today, CancellationToken.None);
+
+        var row = stats.Novelty.Single(entry => entry.Measure == NoveltyMeasure.Distance && entry.Level == NoveltyLevel.High);
+        Assert.Multiple(() =>
+        {
+            Assert.That(stats.Novelty, Has.Count.EqualTo(12));
+            Assert.That(row.AcceptanceRate, Is.EqualTo(0.3333));
+            Assert.That(row.VisitRate, Is.EqualTo(1.0));
+            Assert.That(stats.Novelty.Single(entry => entry.Measure == NoveltyMeasure.Area && entry.Level == NoveltyLevel.High).AcceptanceRate, Is.Null);
+        });
     }
 
     [Test]

@@ -8,7 +8,7 @@ info:
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
-  version: '1.2.0'
+  version: '1.3.0'
 servers:
   - url: /
     description: The host that serves this document
@@ -388,6 +388,30 @@ paths:
                   recommendationType: nearby_new_place
                   action: accepted
                   category: cafe
+              withNovelty:
+                summary: 'The user opened a place, with the four novelty levels the app computed'
+                value:
+                  eventId: 5a2e8c41-7b3d-4f90-a1c6-3e9d2b7f0c58
+                  recommendationType: nearby_new_place
+                  action: accepted
+                  category: cafe
+                  novelty:
+                    distance: high
+                    area: medium
+                    recency: high
+                    category: low
+              visited:
+                summary: The user later stayed at an accepted place
+                value:
+                  eventId: c3b19e70-2d5a-4c8e-9f14-8a6e0d2b7c93
+                  recommendationType: nearby_new_place
+                  action: visited
+                  category: cafe
+                  novelty:
+                    distance: high
+                    area: medium
+                    recency: high
+                    category: low
               dismissed:
                 summary: The user tapped Not now on a walking route
                 value:
@@ -437,7 +461,7 @@ paths:
       tags:
         - Feedback
       summary: Acceptance and visit rates per recommendation type.
-      description: Acceptance rate is accepted over accepted plus dismissed. Visit rate is visited over accepted. Rates are null when the denominator is zero. The range may span at most 366 days.
+      description: Acceptance rate is accepted over accepted plus dismissed. Visit rate is visited over accepted. Rates are null when the denominator is zero. The novelty list repeats the same counts for each level of the four novelty measures the app reports. The range may span at most 366 days.
       operationId: getFeedbackStats
       parameters:
         - name: from
@@ -488,6 +512,28 @@ paths:
                         accepted: 0
                         dismissed: 0
                         visited: 0
+                    novelty:
+                      - measure: distance
+                        level: low
+                        accepted: 3
+                        dismissed: 4
+                        visited: 2
+                        acceptanceRate: 0.4286
+                        visitRate: 0.6667
+                      - measure: distance
+                        level: medium
+                        accepted: 6
+                        dismissed: 1
+                        visited: 4
+                        acceptanceRate: 0.8571
+                        visitRate: 0.6667
+                      - measure: distance
+                        level: high
+                        accepted: 5
+                        dismissed: 1
+                        visited: 3
+                        acceptanceRate: 0.8333
+                        visitRate: 0.6
         '400':
           description: The request is invalid. 'errors' maps each invalid field to its messages.
           content:
@@ -1140,6 +1186,7 @@ components:
       additionalProperties: false
     FeedbackStatsResponse:
       required:
+        - novelty
         - types
       type: object
       properties:
@@ -1155,6 +1202,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RecommendationTypeStatsResponse'
+        novelty:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoveltyLevelStatsResponse'
       additionalProperties: false
     LoginRequest:
       required:
@@ -1181,6 +1232,53 @@ components:
         expiresAt:
           type: string
           format: date-time
+      additionalProperties: false
+    NoveltyLevelStatsResponse:
+      required:
+        - accepted
+        - dismissed
+        - level
+        - measure
+        - visited
+      type: object
+      properties:
+        measure:
+          type: string
+        level:
+          type: string
+        accepted:
+          type: integer
+          format: int64
+        dismissed:
+          type: integer
+          format: int64
+        visited:
+          type: integer
+          format: int64
+        acceptanceRate:
+          type: number
+          format: double
+          nullable: true
+        visitRate:
+          type: number
+          format: double
+          nullable: true
+      additionalProperties: false
+    NoveltyRequest:
+      type: object
+      properties:
+        distance:
+          type: string
+          nullable: true
+        area:
+          type: string
+          nullable: true
+        recency:
+          type: string
+          nullable: true
+        category:
+          type: string
+          nullable: true
       additionalProperties: false
     PlaceResponse:
       required:
@@ -1355,6 +1453,8 @@ components:
         category:
           type: string
           nullable: true
+        novelty:
+          $ref: '#/components/schemas/NoveltyRequest'
       additionalProperties: false
     ValidationProblemDetails:
       type: object

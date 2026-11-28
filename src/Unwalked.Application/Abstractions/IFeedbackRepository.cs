@@ -16,4 +16,6 @@ public interface IFeedbackRepository
     /// Counts feedback per recommendation type and action for the inclusive date range.
     /// </summary>
     Task<IReadOnlyList<FeedbackCount>> CountAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<NoveltyCount>> CountByNoveltyAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 }

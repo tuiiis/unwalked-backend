@@ -18,6 +18,14 @@ public sealed class RecommendationFeedback
 
     public int? CategoryId { get; set; }
 
+    public NoveltyLevel? NoveltyDistance { get; set; }
+
+    public NoveltyLevel? NoveltyArea { get; set; }
+
+    public NoveltyLevel? NoveltyRecency { get; set; }
+
+    public NoveltyLevel? NoveltyCategory { get; set; }
+
     /// <summary>
     /// Day the server received the event. The time is not stored so reactions cannot be linked to sessions.
     /// </summary>

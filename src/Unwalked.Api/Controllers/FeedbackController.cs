@@ -24,13 +24,14 @@ public sealed class FeedbackController(FeedbackService feedback) : ControllerBas
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Submit(SubmitFeedbackRequest request, CancellationToken cancellationToken)
     {
-        var command = new SubmitFeedbackCommand(request.EventId, request.RecommendationType, request.Action, request.Category);
+        var novelty = request.Novelty is { } levels ? new SubmitNovelty(levels.Distance, levels.Area, levels.Recency, levels.Category) : null;
+        var command = new SubmitFeedbackCommand(request.EventId, request.RecommendationType, request.Action, request.Category, novelty);
         var stored = await feedback.SubmitAsync(command, cancellationToken);
         return stored ? StatusCode(StatusCodes.Status201Created) : Ok();
     }
 
     [HttpGet("stats")]
-    [SwaggerOperation(OperationId = "getFeedbackStats", Summary = "Acceptance and visit rates per recommendation type.", Description = "Acceptance rate is accepted over accepted plus dismissed. Visit rate is visited over accepted. Rates are null when the denominator is zero. The range may span at most 366 days.")]
+    [SwaggerOperation(OperationId = "getFeedbackStats", Summary = "Acceptance and visit rates per recommendation type.", Description = "Acceptance rate is accepted over accepted plus dismissed. Visit rate is visited over accepted. Rates are null when the denominator is zero. The novelty list repeats the same counts for each level of the four novelty measures the app reports. The range may span at most 366 days.")]
     [ProducesResponseType<FeedbackStatsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<FeedbackStatsResponse> Stats(
@@ -39,6 +40,6 @@ public sealed class FeedbackController(FeedbackService feedback) : ControllerBas
         CancellationToken cancellationToken)
     {
         var stats = await feedback.GetStatsAsync(from, to, cancellationToken);
-        return new FeedbackStatsResponse(from, to, stats.Select(RecommendationTypeStatsResponse.From).ToList());
+        return new FeedbackStatsResponse(from, to, stats.Types.Select(RecommendationTypeStatsResponse.From).ToList(), stats.Novelty.Select(NoveltyLevelStatsResponse.From).ToList());
     }
 }

@@ -61,6 +61,8 @@ event=$(python3 -c 'import uuid; print(uuid.uuid4())')
 feedback="{\"eventId\":\"$event\",\"recommendationType\":\"nearby_new_place\",\"action\":\"accepted\",\"category\":\"cafe\"}"
 call 201 POST /api/v1/feedback "$feedback"
 call 200 POST /api/v1/feedback "$feedback"
+visit=$(python3 -c 'import uuid; print(uuid.uuid4())')
+call 201 POST /api/v1/feedback "{\"eventId\":\"$visit\",\"recommendationType\":\"nearby_new_place\",\"action\":\"visited\",\"novelty\":{\"distance\":\"high\",\"area\":\"medium\",\"recency\":\"high\",\"category\":\"low\"}}"
 call 200 GET "/api/v1/feedback/stats?from=2026-10-01&to=2026-11-30"
 call 400 GET "/api/v1/feedback/stats?from=2026-01-01&to=2027-06-01"
 

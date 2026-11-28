@@ -2,6 +2,13 @@
 
 All notable changes to the API are listed here. The format follows Keep a Changelog and versions follow semantic versioning.
 
+## [1.3.0] - 2026-11-29
+
+### Added
+
+- Feedback: optional `novelty` object on `POST /feedback` with a `low`, `medium` or `high` level for each of four novelty measures: `distance`, `area`, `recency` and `category`
+- `GET /feedback/stats` returns a `novelty` list with counts and rates for every measure and level
+
 ## [1.2.0] - 2026-11-28
 
 ### Added

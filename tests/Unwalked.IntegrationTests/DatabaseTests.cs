@@ -201,6 +201,41 @@ public class DatabaseTests
     }
 
     [Test]
+    public async Task AggregateFeedback_KeepsNoveltyLevelsApart()
+    {
+        const string day = "2001-04-04";
+        await InsertFeedbackAsync(day, "nearby_new_place", "accepted", null, 2, "'high'");
+        await InsertFeedbackAsync(day, "nearby_new_place", "accepted", null, 1, "'low'");
+        await InsertFeedbackAsync(day, "nearby_new_place", "accepted", null, 1, "NULL");
+        await ExecuteAsync(PostgisEnvironment.MigratorConnectionString, "CALL aggregate_feedback('2001-04-05')");
+        await InsertFeedbackAsync(day, "nearby_new_place", "accepted", null, 3, "'high'");
+        await ExecuteAsync(PostgisEnvironment.MigratorConnectionString, "CALL aggregate_feedback('2001-04-05')");
+
+        var high = await ScalarAsync<int>(
+            PostgisEnvironment.AnalystConnectionString,
+            $"SELECT event_count FROM feedback_daily_total WHERE received_on = '{day}' AND novelty_distance = 'high'");
+        var low = await ScalarAsync<int>(
+            PostgisEnvironment.AnalystConnectionString,
+            $"SELECT event_count FROM feedback_daily_total WHERE received_on = '{day}' AND novelty_distance = 'low'");
+        var unknown = await ScalarAsync<int>(
+            PostgisEnvironment.AnalystConnectionString,
+            $"SELECT event_count FROM feedback_daily_total WHERE received_on = '{day}' AND novelty_distance IS NULL");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(high, Is.EqualTo(5));
+            Assert.That(low, Is.EqualTo(1));
+            Assert.That(unknown, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void RecommendationFeedback_RejectsUnknownNoveltyLevel()
+    {
+        Assert.ThrowsAsync<PostgresException>(() => InsertFeedbackAsync("2001-04-06", "nearby_new_place", "accepted", null, 1, "'extreme'"));
+    }
+
+    [Test]
     public async Task FeedbackSummary_CountsRawAndAggregatedReactions()
     {
         await InsertFeedbackAsync("2001-05-01", "unvisited_cell", "visited", null, 2);
@@ -241,14 +276,14 @@ public class DatabaseTests
             PostgisEnvironment.AnalystConnectionString,
             $"SELECT event_count FROM v_feedback_summary WHERE recommendation_type = '{type}' AND action = '{action}'") ?? 0;
 
-    private static async Task InsertFeedbackAsync(string day, string type, string action, string? category, int count)
+    private static async Task InsertFeedbackAsync(string day, string type, string action, string? category, int count, string noveltyDistance = "NULL")
     {
         var categoryId = category is null ? "NULL" : $"(SELECT id FROM category WHERE code = '{category}')";
         await ExecuteAsync(
             PostgisEnvironment.ApiConnectionString,
             $"""
-            INSERT INTO recommendation_feedback (event_id, recommendation_type, action, category_id, received_on)
-            SELECT gen_random_uuid(), '{type}', '{action}', {categoryId}, '{day}' FROM generate_series(1, {count})
+            INSERT INTO recommendation_feedback (event_id, recommendation_type, action, category_id, novelty_distance, received_on)
+            SELECT gen_random_uuid(), '{type}', '{action}', {categoryId}, {noveltyDistance}, '{day}' FROM generate_series(1, {count})
             """);
     }
 

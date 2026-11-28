@@ -10,12 +10,15 @@ public sealed record SubmitFeedbackRequest(
     [Required] Guid EventId,
     [Required] string RecommendationType,
     [Required] string Action,
-    string? Category);
+    string? Category,
+    NoveltyRequest? Novelty = null);
+
+public sealed record NoveltyRequest(string? Distance, string? Area, string? Recency, string? Category);
 
 /// <summary>
 /// Feedback totals per recommendation type for the requested date range.
 /// </summary>
-public sealed record FeedbackStatsResponse(DateOnly? From, DateOnly? To, IReadOnlyList<RecommendationTypeStatsResponse> Types);
+public sealed record FeedbackStatsResponse(DateOnly? From, DateOnly? To, IReadOnlyList<RecommendationTypeStatsResponse> Types, IReadOnlyList<NoveltyLevelStatsResponse> Novelty);
 
 /// <summary>
 /// Counts and rates for one recommendation type.
@@ -33,6 +36,25 @@ public sealed record RecommendationTypeStatsResponse(
     /// </summary>
     public static RecommendationTypeStatsResponse From(RecommendationTypeStats stats) => new(
         WireName.From(stats.RecommendationType),
+        stats.Accepted,
+        stats.Dismissed,
+        stats.Visited,
+        stats.AcceptanceRate,
+        stats.VisitRate);
+}
+
+public sealed record NoveltyLevelStatsResponse(
+    string Measure,
+    string Level,
+    long Accepted,
+    long Dismissed,
+    long Visited,
+    double? AcceptanceRate,
+    double? VisitRate)
+{
+    public static NoveltyLevelStatsResponse From(NoveltyLevelStats stats) => new(
+        WireName.From(stats.Measure),
+        WireName.From(stats.Level),
         stats.Accepted,
         stats.Dismissed,
         stats.Visited,

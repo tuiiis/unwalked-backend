@@ -5,6 +5,8 @@ using Unwalked.Domain.Places;
 
 namespace Unwalked.Application.Feedback;
 
+public sealed record FeedbackStats(IReadOnlyList<RecommendationTypeStats> Types, IReadOnlyList<NoveltyLevelStats> Novelty);
+
 /// <summary>
 /// Accepts anonymous feedback on recommendations and summarises it for the study.
 /// </summary>
@@ -28,6 +30,7 @@ public sealed class FeedbackService(IFeedbackRepository feedback, ICategoryRepos
         var type = WireName.Parse<RecommendationType>("recommendationType", command.RecommendationType);
         var action = WireName.Parse<FeedbackAction>("action", command.Action);
         var categoryId = await ResolveCategoryAsync(command.Category, cancellationToken);
+        var novelty = ParseNovelty(command.Novelty);
 
         var entry = new RecommendationFeedback
         {
@@ -35,6 +38,10 @@ public sealed class FeedbackService(IFeedbackRepository feedback, ICategoryRepos
             RecommendationType = type,
             Action = action,
             CategoryId = categoryId,
+            NoveltyDistance = novelty.Distance,
+            NoveltyArea = novelty.Area,
+            NoveltyRecency = novelty.Recency,
+            NoveltyCategory = novelty.Category,
             ReceivedOn = DateOnly.FromDateTime(clock.UtcNow.UtcDateTime),
         };
 
@@ -44,7 +51,7 @@ public sealed class FeedbackService(IFeedbackRepository feedback, ICategoryRepos
     /// <summary>
     /// Summarises feedback for the inclusive date range. Defaults to the 30 days before today.
     /// </summary>
-    public async Task<IReadOnlyList<RecommendationTypeStats>> GetStatsAsync(DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
+    public async Task<FeedbackStats> GetStatsAsync(DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
     {
         var end = to ?? DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
         var start = from ?? end.AddDays(-30);
@@ -59,8 +66,20 @@ public sealed class FeedbackService(IFeedbackRepository feedback, ICategoryRepos
         }
 
         var counts = await feedback.CountAsync(start, end, cancellationToken);
-        return FeedbackStatistics.Summarize(counts);
+        var novelty = await feedback.CountByNoveltyAsync(start, end, cancellationToken);
+        return new FeedbackStats(FeedbackStatistics.Summarize(counts), FeedbackStatistics.SummarizeNovelty(novelty));
     }
+
+    private static NoveltyLevels ParseNovelty(SubmitNovelty? novelty) => novelty is null
+        ? NoveltyLevels.None
+        : new NoveltyLevels(
+            ParseLevel("novelty.distance", novelty.Distance),
+            ParseLevel("novelty.area", novelty.Area),
+            ParseLevel("novelty.recency", novelty.Recency),
+            ParseLevel("novelty.category", novelty.Category));
+
+    private static NoveltyLevel? ParseLevel(string field, string? text) =>
+        string.IsNullOrWhiteSpace(text) ? null : WireName.Parse<NoveltyLevel>(field, text);
 
     private async Task<int?> ResolveCategoryAsync(string? category, CancellationToken cancellationToken)
     {

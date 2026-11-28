@@ -30,4 +30,30 @@ public sealed class FeedbackRepository(UnwalkedDbContext db) : IFeedbackReposito
             .GroupBy(feedback => new { feedback.RecommendationType, feedback.Action })
             .Select(group => new FeedbackCount(group.Key.RecommendationType, group.Key.Action, group.LongCount()))
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<NoveltyCount>> CountByNoveltyAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var inRange = db.Feedback.Where(feedback => feedback.ReceivedOn >= from && feedback.ReceivedOn <= to);
+        var distance = await inRange
+            .Where(feedback => feedback.NoveltyDistance != null)
+            .GroupBy(feedback => new { Level = feedback.NoveltyDistance!.Value, feedback.Action })
+            .Select(group => new NoveltyCount(NoveltyMeasure.Distance, group.Key.Level, group.Key.Action, group.LongCount()))
+            .ToListAsync(cancellationToken);
+        var area = await inRange
+            .Where(feedback => feedback.NoveltyArea != null)
+            .GroupBy(feedback => new { Level = feedback.NoveltyArea!.Value, feedback.Action })
+            .Select(group => new NoveltyCount(NoveltyMeasure.Area, group.Key.Level, group.Key.Action, group.LongCount()))
+            .ToListAsync(cancellationToken);
+        var recency = await inRange
+            .Where(feedback => feedback.NoveltyRecency != null)
+            .GroupBy(feedback => new { Level = feedback.NoveltyRecency!.Value, feedback.Action })
+            .Select(group => new NoveltyCount(NoveltyMeasure.Recency, group.Key.Level, group.Key.Action, group.LongCount()))
+            .ToListAsync(cancellationToken);
+        var category = await inRange
+            .Where(feedback => feedback.NoveltyCategory != null)
+            .GroupBy(feedback => new { Level = feedback.NoveltyCategory!.Value, feedback.Action })
+            .Select(group => new NoveltyCount(NoveltyMeasure.Category, group.Key.Level, group.Key.Action, group.LongCount()))
+            .ToListAsync(cancellationToken);
+        return [.. distance, .. area, .. recency, .. category];
+    }
 }

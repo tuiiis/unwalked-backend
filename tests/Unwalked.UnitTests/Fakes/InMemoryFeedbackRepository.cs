@@ -30,4 +30,25 @@ public sealed class InMemoryFeedbackRepository : IFeedbackRepository
             .ToList();
         return Task.FromResult(counts);
     }
+
+    public Task<IReadOnlyList<NoveltyCount>> CountByNoveltyAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<NoveltyCount> counts = Entries
+            .Where(entry => entry.ReceivedOn >= from && entry.ReceivedOn <= to)
+            .SelectMany(entry => Enum.GetValues<NoveltyMeasure>()
+                .Select(measure => (measure, level: LevelOf(entry, measure), entry.Action)))
+            .Where(row => row.level.HasValue)
+            .GroupBy(row => (row.measure, level: row.level!.Value, row.Action))
+            .Select(group => new NoveltyCount(group.Key.measure, group.Key.level, group.Key.Action, group.LongCount()))
+            .ToList();
+        return Task.FromResult(counts);
+    }
+
+    private static NoveltyLevel? LevelOf(RecommendationFeedback entry, NoveltyMeasure measure) => measure switch
+    {
+        NoveltyMeasure.Distance => entry.NoveltyDistance,
+        NoveltyMeasure.Area => entry.NoveltyArea,
+        NoveltyMeasure.Recency => entry.NoveltyRecency,
+        _ => entry.NoveltyCategory,
+    };
 }

@@ -26,6 +26,35 @@ public class FeedbackApiTests : ApiTestBase
         });
     }
 
+    [Test]
+    public async Task Submit_CountsNoveltyLevelsInStats()
+    {
+        var novelty = new { distance = "high", area = "medium", recency = (string?)null, category = "low" };
+        var before = await NoveltyAcceptedAsync("area", "medium");
+
+        var response = await Client.PostAsJsonAsync("/api/v1/feedback", new { eventId = Guid.NewGuid(), recommendationType = "nearby_new_place", action = "accepted", category = "cafe", novelty });
+        var after = await NoveltyAcceptedAsync("area", "medium");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(after - before, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task Submit_RejectsUnknownNoveltyLevel()
+    {
+        var response = await Client.PostAsJsonAsync("/api/v1/feedback", new { eventId = Guid.NewGuid(), recommendationType = "nearby_new_place", action = "accepted", novelty = new { distance = "far" } });
+
+        var problem = await ReadJsonAsync(response);
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(problem["errors"]!["novelty.distance"], Is.Not.Null);
+        });
+    }
+
     [TestCase("teleport", "accepted", null, "recommendationType")]
     [TestCase("walking_route", "accepted", "not_a_category", "category")]
     public async Task Submit_RejectsUnknownValues(string type, string action, string? category, string field)
@@ -53,5 +82,12 @@ public class FeedbackApiTests : ApiTestBase
         var stats = await ReadJsonAsync(await Client.GetAsync("/api/v1/feedback/stats"));
         var route = stats["types"]!.AsArray().SingleOrDefault(row => row!["recommendationType"]!.GetValue<string>() == "along_habitual_route");
         return route is null ? (0, 0) : (route["accepted"]!.GetValue<long>(), route["dismissed"]!.GetValue<long>());
+    }
+
+    private async Task<long> NoveltyAcceptedAsync(string measure, string level)
+    {
+        var stats = await ReadJsonAsync(await Client.GetAsync("/api/v1/feedback/stats"));
+        var row = stats["novelty"]!.AsArray().Single(entry => entry!["measure"]!.GetValue<string>() == measure && entry["level"]!.GetValue<string>() == level);
+        return row!["accepted"]!.GetValue<long>();
     }
 }

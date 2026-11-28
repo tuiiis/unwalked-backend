@@ -19,6 +19,27 @@ internal static class FeedbackColumns
             .HasMaxLength(16);
     }
 
+    public static void ConfigureNovelty(params PropertyBuilder<NoveltyLevel?>[] levels)
+    {
+        foreach (var level in levels)
+        {
+            level.HasConversion(
+                    value => value.HasValue ? WireName.From(value.Value) : null,
+                    text => text == null ? null : WireName.Parse<NoveltyLevel>("novelty", text))
+                .HasMaxLength(8);
+        }
+    }
+
+    public static void AddNoveltyChecks(TableBuilder table, string tableName)
+    {
+        foreach (var column in NoveltyColumns)
+        {
+            table.HasCheckConstraint($"ck_{tableName}_{column}", $"{column} IN ({AllowedValues<NoveltyLevel>()})");
+        }
+    }
+
+    public static readonly string[] NoveltyColumns = ["novelty_distance", "novelty_area", "novelty_recency", "novelty_category"];
+
     /// <summary>
     /// Comma separated, quoted snake_case values of the enum for use in check constraints.
     /// </summary>

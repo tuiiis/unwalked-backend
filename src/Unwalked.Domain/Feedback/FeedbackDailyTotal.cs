@@ -15,6 +15,14 @@ public sealed class FeedbackDailyTotal
 
     public int? CategoryId { get; set; }
 
+    public NoveltyLevel? NoveltyDistance { get; set; }
+
+    public NoveltyLevel? NoveltyArea { get; set; }
+
+    public NoveltyLevel? NoveltyRecency { get; set; }
+
+    public NoveltyLevel? NoveltyCategory { get; set; }
+
     /// <summary>
     /// Number of events in this group.
     /// </summary>

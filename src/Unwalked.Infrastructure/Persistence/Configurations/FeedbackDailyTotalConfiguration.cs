@@ -16,14 +16,20 @@ public sealed class FeedbackDailyTotalConfiguration : IEntityTypeConfiguration<F
         {
             table.HasCheckConstraint("ck_feedback_daily_total_type", $"recommendation_type IN ({FeedbackColumns.AllowedValues<RecommendationType>()})");
             table.HasCheckConstraint("ck_feedback_daily_total_action", $"action IN ({FeedbackColumns.AllowedValues<FeedbackAction>()})");
+            FeedbackColumns.AddNoveltyChecks(table, "feedback_daily_total");
             table.HasCheckConstraint("ck_feedback_daily_total_count_positive", "event_count > 0");
         });
         builder.HasKey(total => total.Id);
         FeedbackColumns.Configure(builder.Property(total => total.RecommendationType), builder.Property(total => total.Action));
-        builder.HasIndex(total => new { total.ReceivedOn, total.RecommendationType, total.Action, total.CategoryId })
+        FeedbackColumns.ConfigureNovelty(
+            builder.Property(total => total.NoveltyDistance),
+            builder.Property(total => total.NoveltyArea),
+            builder.Property(total => total.NoveltyRecency),
+            builder.Property(total => total.NoveltyCategory));
+        builder.HasIndex(total => new { total.ReceivedOn, total.RecommendationType, total.Action, total.CategoryId, total.NoveltyDistance, total.NoveltyArea, total.NoveltyRecency, total.NoveltyCategory })
             .IsUnique()
             .AreNullsDistinct(false)
-            .HasDatabaseName("ux_feedback_daily_total_day_type_action_category");
+            .HasDatabaseName("ux_feedback_daily_total_group");
         builder.HasOne<Category>()
             .WithMany()
             .HasForeignKey(total => total.CategoryId)

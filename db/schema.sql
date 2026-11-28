@@ -343,3 +343,65 @@ VALUES ('20261124190000_AreaLoading', '10.0.13');
 
 COMMIT;
 
+START TRANSACTION;
+DROP INDEX ux_feedback_daily_total_day_type_action_category;
+
+ALTER TABLE recommendation_feedback ADD novelty_area character varying(8);
+
+ALTER TABLE recommendation_feedback ADD novelty_category character varying(8);
+
+ALTER TABLE recommendation_feedback ADD novelty_distance character varying(8);
+
+ALTER TABLE recommendation_feedback ADD novelty_recency character varying(8);
+
+ALTER TABLE feedback_daily_total ADD novelty_area character varying(8);
+
+ALTER TABLE feedback_daily_total ADD novelty_category character varying(8);
+
+ALTER TABLE feedback_daily_total ADD novelty_distance character varying(8);
+
+ALTER TABLE feedback_daily_total ADD novelty_recency character varying(8);
+
+ALTER TABLE recommendation_feedback ADD CONSTRAINT ck_recommendation_feedback_novelty_area CHECK (novelty_area IN ('low', 'medium', 'high'));
+
+ALTER TABLE recommendation_feedback ADD CONSTRAINT ck_recommendation_feedback_novelty_category CHECK (novelty_category IN ('low', 'medium', 'high'));
+
+ALTER TABLE recommendation_feedback ADD CONSTRAINT ck_recommendation_feedback_novelty_distance CHECK (novelty_distance IN ('low', 'medium', 'high'));
+
+ALTER TABLE recommendation_feedback ADD CONSTRAINT ck_recommendation_feedback_novelty_recency CHECK (novelty_recency IN ('low', 'medium', 'high'));
+
+CREATE UNIQUE INDEX ux_feedback_daily_total_group ON feedback_daily_total (received_on, recommendation_type, action, category_id, novelty_distance, novelty_area, novelty_recency, novelty_category) NULLS NOT DISTINCT;
+
+ALTER TABLE feedback_daily_total ADD CONSTRAINT ck_feedback_daily_total_novelty_area CHECK (novelty_area IN ('low', 'medium', 'high'));
+
+ALTER TABLE feedback_daily_total ADD CONSTRAINT ck_feedback_daily_total_novelty_category CHECK (novelty_category IN ('low', 'medium', 'high'));
+
+ALTER TABLE feedback_daily_total ADD CONSTRAINT ck_feedback_daily_total_novelty_distance CHECK (novelty_distance IN ('low', 'medium', 'high'));
+
+ALTER TABLE feedback_daily_total ADD CONSTRAINT ck_feedback_daily_total_novelty_recency CHECK (novelty_recency IN ('low', 'medium', 'high'));
+
+CREATE OR REPLACE PROCEDURE aggregate_feedback(cutoff date)
+LANGUAGE sql AS $$
+    WITH moved AS (
+        DELETE FROM recommendation_feedback
+        WHERE received_on < cutoff
+        RETURNING received_on, recommendation_type, action, category_id,
+                  novelty_distance, novelty_area, novelty_recency, novelty_category
+    )
+    INSERT INTO feedback_daily_total (received_on, recommendation_type, action, category_id,
+                                      novelty_distance, novelty_area, novelty_recency, novelty_category, event_count)
+    SELECT received_on, recommendation_type, action, category_id,
+           novelty_distance, novelty_area, novelty_recency, novelty_category, count(*)
+    FROM moved
+    GROUP BY received_on, recommendation_type, action, category_id,
+             novelty_distance, novelty_area, novelty_recency, novelty_category
+    ON CONFLICT (received_on, recommendation_type, action, category_id,
+                 novelty_distance, novelty_area, novelty_recency, novelty_category)
+    DO UPDATE SET event_count = feedback_daily_total.event_count + EXCLUDED.event_count;
+$$;
+
+INSERT INTO "__EFMigrationsHistory" (migration_id, product_version)
+VALUES ('20261128221051_FeedbackNovelty', '10.0.13');
+
+COMMIT;
+
