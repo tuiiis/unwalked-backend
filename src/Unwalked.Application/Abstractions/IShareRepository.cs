@@ -1,3 +1,4 @@
+using Unwalked.Application.Sharing;
 using Unwalked.Domain.Sharing;
 
 namespace Unwalked.Application.Abstractions;
@@ -16,6 +17,8 @@ public interface IShareRepository
     /// Returns the share with this id, or null.
     /// </summary>
     Task<AchievementShare?> FindAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<ShareDetails?> FindDetailsAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>
     /// Deletes the share only if it belongs to the owner. Returns false when nothing was deleted.

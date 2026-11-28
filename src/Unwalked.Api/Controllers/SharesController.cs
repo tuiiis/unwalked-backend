@@ -1,7 +1,5 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.JsonWebTokens;
 using Swashbuckle.AspNetCore.Annotations;
 using Unwalked.Api.Contracts;
 using Unwalked.Application.Sharing;
@@ -26,7 +24,7 @@ public sealed class SharesController(ShareService shares) : ControllerBase
     public async Task<ActionResult<ShareResponse>> Create(CreateShareRequest request, CancellationToken cancellationToken)
     {
         var command = new CreateShareCommand(request.AchievementName, request.AchievedOn, request.Image.ContentType, request.Image.Data);
-        var share = await shares.CreateAsync(CurrentUserId(), command, cancellationToken);
+        var share = await shares.CreateAsync(User.UserId(), command, cancellationToken);
         return CreatedAtAction(nameof(Get), new { id = share.Id }, ToResponse(share));
     }
 
@@ -58,13 +56,10 @@ public sealed class SharesController(ShareService shares) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
-        await shares.DeleteAsync(CurrentUserId(), id, cancellationToken);
+        await shares.DeleteAsync(User.UserId(), id, cancellationToken);
         return NoContent();
     }
 
     private ShareResponse ToResponse(ShareDetails share) =>
         ShareResponse.From(share, Url.Action(nameof(GetImage), new { id = share.Id })!);
-
-    private Guid CurrentUserId() =>
-        Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

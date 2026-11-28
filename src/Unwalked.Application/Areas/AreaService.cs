@@ -1,3 +1,4 @@
+using H3;
 using Unwalked.Application.Abstractions;
 using Unwalked.Application.Errors;
 using Unwalked.Domain.Geo;
@@ -25,35 +26,21 @@ public sealed class AreaService(IAreaRepository areas, IAreaLoader loader, ICloc
     /// <summary>
     /// Current state of the area without starting a load.
     /// </summary>
-    public async Task<AreaState> GetAsync(string cell, CancellationToken cancellationToken)
-    {
-        var index = AreaCell.Parse(cell);
-        var region = await areas.FindCoveringRegionAsync(index, cancellationToken);
-        if (region is not null)
-        {
-            return new AreaState(index.ToString(), AreaStatus.Ready, region);
-        }
-
-        if (loader.IsLoading(index))
-        {
-            return new AreaState(index.ToString(), AreaStatus.Loading);
-        }
-
-        return new AreaState(index.ToString(), loader.FailedAt(index) is null ? AreaStatus.Missing : AreaStatus.Failed);
-    }
+    public Task<AreaState> GetAsync(string cell, CancellationToken cancellationToken) =>
+        GetStateAsync(AreaCell.Parse(cell), cancellationToken);
 
     /// <summary>
     /// Makes sure the area is in the catalogue. Returns Ready when it is, otherwise starts a load and returns Loading.
     /// </summary>
     public async Task<AreaState> EnsureAsync(string cell, CancellationToken cancellationToken)
     {
-        var state = await GetAsync(cell, cancellationToken);
+        var index = AreaCell.Parse(cell);
+        var state = await GetStateAsync(index, cancellationToken);
         if (state.Status is AreaStatus.Ready or AreaStatus.Loading)
         {
             return state;
         }
 
-        var index = AreaCell.Parse(cell);
         var now = clock.UtcNow;
         var retryAt = loader.FailedAt(index) + RetryAfterFailure;
         if (retryAt > now)
@@ -73,5 +60,21 @@ public sealed class AreaService(IAreaRepository areas, IAreaLoader loader, ICloc
 
         loader.Start(index);
         return state with { Status = AreaStatus.Loading };
+    }
+
+    private async Task<AreaState> GetStateAsync(H3Index index, CancellationToken cancellationToken)
+    {
+        var region = await areas.FindCoveringRegionAsync(index, cancellationToken);
+        if (region is not null)
+        {
+            return new AreaState(index.ToString(), AreaStatus.Ready, region);
+        }
+
+        if (loader.IsLoading(index))
+        {
+            return new AreaState(index.ToString(), AreaStatus.Loading);
+        }
+
+        return new AreaState(index.ToString(), loader.FailedAt(index) is null ? AreaStatus.Missing : AreaStatus.Failed);
     }
 }

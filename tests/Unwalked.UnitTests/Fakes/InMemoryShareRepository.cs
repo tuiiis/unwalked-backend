@@ -1,4 +1,5 @@
 using Unwalked.Application.Abstractions;
+using Unwalked.Application.Sharing;
 using Unwalked.Domain.Sharing;
 
 namespace Unwalked.UnitTests.Fakes;
@@ -22,6 +23,11 @@ public sealed class InMemoryShareRepository : IShareRepository
 
     public Task<AchievementShare?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(Shares.GetValueOrDefault(id));
+
+    public Task<ShareDetails?> FindDetailsAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Shares.TryGetValue(id, out var share)
+            ? new ShareDetails(share.Id, share.AchievementName, share.AchievedOn, share.ImageContentType, share.CreatedAt)
+            : null);
 
     public Task<bool> DeleteOwnedAsync(Guid id, Guid ownerId, CancellationToken cancellationToken)
     {

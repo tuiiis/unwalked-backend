@@ -53,7 +53,7 @@ public sealed class ShareService(IShareRepository shares, IClock clock)
     /// Returns the public data of a share. Throws NotFoundException when it does not exist.
     /// </summary>
     public async Task<ShareDetails> GetAsync(Guid id, CancellationToken cancellationToken) =>
-        ToDetails(await FindExistingAsync(id, cancellationToken));
+        await shares.FindDetailsAsync(id, cancellationToken) ?? throw new NotFoundException(ShareResource, id);
 
     /// <summary>
     /// Returns the stored image of a share.

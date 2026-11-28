@@ -1,7 +1,5 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.JsonWebTokens;
 using Swashbuckle.AspNetCore.Annotations;
 using Unwalked.Application.Auth;
 
@@ -21,10 +19,7 @@ public sealed class AccountController(AuthService auth) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     public async Task<IActionResult> Delete(CancellationToken cancellationToken)
     {
-        await auth.DeleteAccountAsync(CurrentUserId(), cancellationToken);
+        await auth.DeleteAccountAsync(User.UserId(), cancellationToken);
         return NoContent();
     }
-
-    private Guid CurrentUserId() =>
-        Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

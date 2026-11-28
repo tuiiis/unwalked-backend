@@ -101,7 +101,8 @@ public sealed class OverpassPlaceSource(HttpClient http, GeometryFactory geometr
             }
 
             var id = $"osm:{element.GetProperty("type").GetString()}/{element.GetProperty("id").GetInt64()}";
-            places.Add(new AreaPlace(id, name.Trim()[..Math.Min(name.Trim().Length, 300)], category, lat.GetDouble(), lon.GetDouble()));
+            var trimmed = name.Trim();
+            places.Add(new AreaPlace(id, trimmed.Length > Place.MaxNameLength ? trimmed[..Place.MaxNameLength] : trimmed, category, lat.GetDouble(), lon.GetDouble()));
         }
 
         return places;
