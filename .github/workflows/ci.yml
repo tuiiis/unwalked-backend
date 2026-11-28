@@ -68,10 +68,32 @@ jobs:
       - run: npx --yes @stoplight/spectral-cli@6.15.0 lint docs/api/openapi.yaml --fail-severity error
       - run: npx --yes @redocly/cli@2.11.1 lint docs/api/openapi.yaml
 
+  contract:
+    name: Contract tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Start the API with a small catalogue
+        env:
+          PLACES_DATA_DIR: ./tools/contract
+        run: |
+          cp .env.example .env
+          docker compose up -d --build api
+          docker compose --profile load run --rm load
+          for _ in $(seq 1 60); do curl -sf http://localhost:18080/health && break; sleep 2; done
+      - name: Check every response against the specification through Prism
+        run: tools/contract-test.sh
+      - name: API logs
+        if: failure()
+        run: docker compose logs api
+
   docker:
     name: Docker image
     runs-on: ubuntu-latest
-    needs: [test, audit, api-docs]
+    needs: [test, audit, api-docs, contract]
     permissions:
       contents: read
       packages: write
