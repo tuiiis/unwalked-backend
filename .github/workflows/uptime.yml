@@ -1,0 +1,27 @@
+name: Uptime
+
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  API_URL: https://unwalked-api-7820623db8c8.herokuapp.com
+
+jobs:
+  check:
+    name: Public API answers
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health, including the database
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 20 --retry-all-errors --max-time 30 "$API_URL/health"
+      - name: A catalogue query
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 20 --retry-all-errors --max-time 30 --output /dev/null "$API_URL/api/v1/places/near?lat=54.6858&lon=25.2877&radius=300&limit=1"
+      - name: Plain HTTP is redirected to HTTPS
+        run: |
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "${API_URL/https:/http:}/health")
+          echo "HTTP answered $status"
+          [ "$status" = 307 ] || [ "$status" = 308 ]
