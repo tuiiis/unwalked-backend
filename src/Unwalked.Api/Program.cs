@@ -76,9 +76,18 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 });
 
+var requireHttps = builder.Configuration.GetValue<bool>("Hosting:RequireHttps");
+builder.Services.AddHttpsRedirection(options => options.HttpsPort = 443);
+
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+if (requireHttps)
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
