@@ -49,6 +49,38 @@ Everything that runs or is billed for this project.
 
 Nothing else runs. The old Render service was suspended on 24.11.2026 and has no instances. Heroku Postgres was not used, because its plans in this price range give one owner login and the API needs its own restricted login.
 
+### Screenshots
+
+Taken on 28.11.2026.
+
+The Heroku app runs one Basic dyno and has no add-ons.
+
+![Heroku resources](images/cloud/heroku-resources.png)
+
+It lives in the Europe region on the container stack and is linked to this repository.
+
+![Heroku settings](images/cloud/heroku-settings.png)
+
+Every push to `main` deploys automatically, but only after the GitHub checks pass.
+
+![Heroku deploy](images/cloud/heroku-deploy.png)
+
+The Neon project runs in AWS Europe Central 1 on the Free plan.
+
+![Neon project](images/cloud/neon-project.png)
+
+The database has separate logins for migrations, the API and analysis, next to the group roles they inherit from.
+
+![Neon roles](images/cloud/neon-roles.png)
+
+The CI run of the commit that is deployed now, with all five jobs passed.
+
+![GitHub Actions run](images/cloud/github-actions.png)
+
+The public image in GitHub Container Registry, tagged `latest` and with the commit hash.
+
+![GitHub Container Registry](images/cloud/github-packages.png)
+
 ## Configuration
 
 The application reads all settings from environment variables. No path, host or secret is hard coded.
