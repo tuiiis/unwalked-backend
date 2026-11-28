@@ -13,6 +13,7 @@ Public instance: https://unwalked-api-7820623db8c8.herokuapp.com, Swagger UI at 
 | API: getting started, tutorials, guides, reference, changelog | [docs/api](docs/api/README.md) |
 | OpenAPI specification | [docs/api/openapi.yaml](docs/api/openapi.yaml) |
 | Database: schema, dictionary, roles, seeds | [docs/database/data-dictionary.md](docs/database/data-dictionary.md), DDL in [db/schema.sql](db/schema.sql) |
+| Cloud architecture, resources, security, costs | [docs/cloud.md](docs/cloud.md) |
 | Deployment | [docs/deployment.md](docs/deployment.md) |
 
 ## Project layout
@@ -76,7 +77,7 @@ Passwords come from `.env`, which is never committed.
 dotnet test
 ```
 
-Requires the .NET SDK from `global.json` and Docker for Testcontainers. 153 unit tests and 57 integration tests. The integration tests apply the migrations to a real PostGIS and check the API together with constraints, the trigger, the procedure, the views and role permissions.
+Requires the .NET SDK from `global.json` and Docker for Testcontainers. 153 unit tests and 58 integration tests. The integration tests apply the migrations to a real PostGIS and check the API together with constraints, the trigger, the procedure, the views and role permissions.
 
 Coverage on 28.11.2026 is 98.8% of lines and 94.6% of branches. Unit tests alone cover the business logic: Domain 95.9%, Application 95.3%. To build the report:
 
