@@ -12,6 +12,7 @@ The main reader is a developer who builds or maintains a client for the API, tod
 | Examples | `ExamplesFilter` in the API project | Captured from a local run on the Vilnius catalogue, error messages copied from the domain code |
 | Committed specification | `docs/api/openapi.yaml` | An integration test compares it with the served document and fails on any difference |
 | Guides and tutorials | Markdown in `docs/api` | Every command in a tutorial was run against a local instance before it was written down |
+| Real responses | The running API | Contract tests send 25 requests through Prism, which checks each request and response against `openapi.yaml` |
 
 Generating the specification from code means a renamed parameter cannot be forgotten in the docs. The committed copy exists so the specification is readable and diffable without starting the server.
 
@@ -23,6 +24,7 @@ Generating the specification from code means a renamed parameter cannot be forgo
 | Spectral 6 (`spectral:oas` ruleset) | Lints the specification, configured in `.spectral.yaml` |
 | Redocly CLI 2 | Second validator, and renders a static Redoc page on demand |
 | NUnit + Testcontainers | The drift test runs with the rest of the integration tests |
+| Prism 5 | Mock server from the specification, and a validating proxy for the contract tests |
 | Mermaid | Context, layer and sequence diagrams inside Markdown |
 
 Validate locally with either linter.
@@ -31,6 +33,14 @@ Validate locally with either linter.
 npx @stoplight/spectral-cli@6.15.0 lint docs/api/openapi.yaml
 npx @redocly/cli@2.11.1 lint docs/api/openapi.yaml
 ```
+
+Run the contract tests against a running API. Prism sits between the script and the API, and any response that does not match the specification fails the run with the exact violation.
+
+```bash
+API_URL=http://localhost:18080 tools/contract-test.sh
+```
+
+In CI the API starts in Docker Compose with four places from `tools/contract`, so every operation returns real data.
 
 Regenerate the committed specification after changing the API.
 
@@ -76,8 +86,8 @@ Refer to [Versioning](guides/versioning.md). In short: the major version is in t
 
 ## Known gaps
 
-1. There is no hosted documentation site yet. The reference is read on GitHub or through Swagger UI on a running instance. A deployed instance will serve Swagger UI publicly once the Cloud criterion is done
-2. Rate limiting is described as planned, it is not implemented in version 1
-3. There are no contract tests between the Android client and the API. The drift test protects the specification, not the client
-4. Examples are maintained by hand in code. They are checked against real output when written but nothing re-checks them automatically
+1. There is no hosted documentation site. The reference is read on GitHub or through Swagger UI on the public instance
+2. Rate limiting covers only area loading. Other operations have no limits, which is enough for one mobile app during a thesis study
+3. The contract tests check the API against the specification, not the Android client against the API. A change that breaks the client but keeps the specification valid would pass
+4. Examples are maintained by hand in code. Spectral checks that each example matches its schema, but nothing checks that it is still what the API would answer
 5. Token refresh is not supported, so the authentication guide only covers signing in again

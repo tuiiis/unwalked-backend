@@ -90,6 +90,17 @@ curl -i -X DELETE http://localhost:18080/api/v1/shares/00000000-0000-0000-0000-0
 HTTP/1.1 404 Not Found
 ```
 
+## Without a server
+
+To build a client before the API is running, start a mock server from the specification with [Prism](https://docs.stoplight.io/docs/prism). It needs only Node.js and answers with the examples from `openapi.yaml`.
+
+```bash
+npx @stoplight/prism-cli@5.16.0 mock docs/api/openapi.yaml --port 4010
+curl "http://127.0.0.1:4010/api/v1/places/near?lat=54.6858&lon=25.2877&radius=500"
+```
+
+Ask for a specific example or error with the `Prefer` header, for example `Prefer: code=400` or `Prefer: example=dismissed`. Operations that need a token expect any `Authorization: Bearer` value.
+
 ## Next steps
 
 1. Follow [Tutorial: share an achievement](tutorials/share-an-achievement.md) for a complete flow with a real image
