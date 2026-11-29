@@ -75,6 +75,53 @@ public class OverpassPlaceSourceTests
     }
 
     [Test]
+    public async Task TriesEveryEndpointBeforeWaiting()
+    {
+        var asked = new List<string>();
+        var answers = new Queue<HttpResponseMessage>(
+        [
+            new HttpResponseMessage(System.Net.HttpStatusCode.BadGateway),
+            new HttpResponseMessage(System.Net.HttpStatusCode.TooManyRequests),
+            new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("""{"elements":[]}""") },
+        ]);
+        var saved = OverpassPlaceSource.Backoff;
+        OverpassPlaceSource.Backoff = [TimeSpan.FromMinutes(10), TimeSpan.Zero, TimeSpan.Zero];
+        try
+        {
+            var source = new OverpassPlaceSource(new HttpClient(new Scripted(answers, asked)), NtsGeometryServices.Instance.CreateGeometryFactory(4326), OverpassEndpoints.Parse("http://a.test/,http://b.test/,http://c.test/"));
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var places = await source.FetchAsync(AreaCell.ForCoordinate(GeoCoordinate.Create(54.8985, 23.9036)), timeout.Token);
+
+            Assert.That(asked, Is.EqualTo(new[] { "a.test", "b.test", "c.test" }));
+        }
+        finally
+        {
+            OverpassPlaceSource.Backoff = saved;
+        }
+    }
+
+    [Test]
+    public void GivesUpAfterTheLastRound()
+    {
+        var asked = new List<string>();
+        var answers = new Queue<HttpResponseMessage>(Enumerable.Range(0, 8).Select(_ => new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable)));
+        var saved = OverpassPlaceSource.Backoff;
+        OverpassPlaceSource.Backoff = [TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero];
+        try
+        {
+            var source = new OverpassPlaceSource(new HttpClient(new Scripted(answers, asked)), NtsGeometryServices.Instance.CreateGeometryFactory(4326), OverpassEndpoints.Parse("http://main.test/,http://mirror.test/"));
+
+            Assert.ThrowsAsync<HttpRequestException>(() => source.FetchAsync(AreaCell.ForCoordinate(GeoCoordinate.Create(54.8985, 23.9036)), CancellationToken.None));
+            Assert.That(asked, Has.Count.EqualTo(8));
+        }
+        finally
+        {
+            OverpassPlaceSource.Backoff = saved;
+        }
+    }
+
+    [Test]
     public void GivesUpOnAnError()
     {
         var asked = new List<string>();

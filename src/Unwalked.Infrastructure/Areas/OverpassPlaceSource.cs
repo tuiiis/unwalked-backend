@@ -26,38 +26,39 @@ public sealed class OverpassPlaceSource(HttpClient http, GeometryFactory geometr
     {
         var outline = AreaCell.Outline(cell, geometryFactory);
         var query = Query(outline.EnvelopeInternal);
+        var urls = endpoints.Urls;
+        var attempts = urls.Count * (Backoff.Length + 1);
         for (var attempt = 0; ; attempt++)
         {
+            var last = attempt == attempts - 1;
             using var content = new FormUrlEncodedContent([new KeyValuePair<string, string>("data", query)]);
-            HttpResponseMessage response;
             try
             {
-                response = await http.PostAsync(endpoints.Urls[attempt % endpoints.Urls.Count], content, cancellationToken);
+                using var response = await http.PostAsync(urls[attempt % urls.Count], content, cancellationToken);
+                if (response.IsSuccessStatusCode)
+                {
+                    await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
+                    return Parse(await JsonDocument.ParseAsync(body, cancellationToken: cancellationToken), outline);
+                }
+
+                if (last || !Busy.Contains(response.StatusCode))
+                {
+                    response.EnsureSuccessStatusCode();
+                }
             }
-            catch (Exception exception) when (attempt < Backoff.Length && !cancellationToken.IsCancellationRequested && exception is HttpRequestException or TaskCanceledException)
+            catch (Exception exception) when (!last && !cancellationToken.IsCancellationRequested && exception is TaskCanceledException or HttpRequestException { StatusCode: null })
             {
-                await Task.Delay(Backoff[attempt], cancellationToken);
-                continue;
             }
 
-            using var answer = response;
-            if (response.IsSuccessStatusCode)
+            if ((attempt + 1) % urls.Count == 0)
             {
-                await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
-                return Parse(await JsonDocument.ParseAsync(body, cancellationToken: cancellationToken), outline);
+                await Task.Delay(Backoff[(attempt + 1) / urls.Count - 1], cancellationToken);
             }
-
-            if (attempt >= Backoff.Length || !Busy.Contains(response.StatusCode))
-            {
-                response.EnsureSuccessStatusCode();
-            }
-
-            await Task.Delay(Backoff[attempt], cancellationToken);
         }
     }
 
     /// <summary>
-    /// Waits between attempts while Overpass answers that it is busy. Each attempt goes to the next endpoint.
+    /// Waits after every endpoint was tried once and none answered. Within a round a busy or silent endpoint is skipped at once.
     /// </summary>
     public static TimeSpan[] Backoff { get; set; } = [TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(45), TimeSpan.FromSeconds(90)];
 
@@ -111,7 +112,7 @@ public sealed class OverpassPlaceSource(HttpClient http, GeometryFactory geometr
     private static string Query(Envelope box)
     {
         var bbox = string.Create(CultureInfo.InvariantCulture, $"{box.MinY},{box.MinX},{box.MaxY},{box.MaxX}");
-        var query = new StringBuilder("[out:json][timeout:120];(");
+        var query = new StringBuilder("[out:json][timeout:90];(");
         foreach (var key in OsmCategories.Keys)
         {
             query.Append(CultureInfo.InvariantCulture, $"nwr[\"name\"][\"{key}\"~\"^({string.Join('|', OsmCategories.Values(key))})$\"]({bbox});");

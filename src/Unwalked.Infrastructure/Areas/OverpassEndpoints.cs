@@ -8,7 +8,7 @@ public sealed record OverpassEndpoints(IReadOnlyList<Uri> Urls)
     /// <summary>
     /// The main instance first, then public mirrors.
     /// </summary>
-    public static readonly string Default = "https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter,https://overpass.kumi.systems/api/interpreter";
+    public static readonly string Default = "https://overpass.kumi.systems/api/interpreter,https://overpass-api.de/api/interpreter";
 
     /// <summary>
     /// Reads a comma-separated list of URLs.

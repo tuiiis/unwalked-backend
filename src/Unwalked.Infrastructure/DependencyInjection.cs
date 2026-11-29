@@ -42,7 +42,7 @@ public static class DependencyInjection
         services.AddSingleton(OverpassEndpoints.Parse(configuration["Areas:OverpassUrls"] ?? OverpassEndpoints.Default));
         services.AddHttpClient<IAreaPlaceSource, OverpassPlaceSource>(client =>
         {
-            client.Timeout = TimeSpan.FromSeconds(100);
+            client.Timeout = TimeSpan.FromSeconds(95);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Unwalked/0.2 (student diploma project)");
         });
 
