@@ -230,6 +230,40 @@ public class DatabaseTests
     }
 
     [Test]
+    public async Task AggregateFeedback_KeepsRatingsApart()
+    {
+        const string day = "2001-05-05";
+        await ExecuteAsync(
+            PostgisEnvironment.ApiConnectionString,
+            $"""
+            INSERT INTO recommendation_feedback (event_id, recommendation_type, action, rating, received_on)
+            SELECT gen_random_uuid(), 'popular_place', 'confirmed', r, '{day}' FROM unnest(ARRAY[5, 5, 3]) AS r
+            """);
+        await ExecuteAsync(PostgisEnvironment.MigratorConnectionString, "CALL aggregate_feedback('2001-05-06')");
+
+        var five = await ScalarAsync<int>(
+            PostgisEnvironment.AnalystConnectionString,
+            $"SELECT event_count FROM feedback_daily_total WHERE received_on = '{day}' AND rating = 5");
+        var three = await ScalarAsync<int>(
+            PostgisEnvironment.AnalystConnectionString,
+            $"SELECT event_count FROM feedback_daily_total WHERE received_on = '{day}' AND rating = 3");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(five, Is.EqualTo(2));
+            Assert.That(three, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void RecommendationFeedback_RejectsRatingAboveFive()
+    {
+        Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(
+            PostgisEnvironment.ApiConnectionString,
+            "INSERT INTO recommendation_feedback (event_id, recommendation_type, action, rating, received_on) VALUES (gen_random_uuid(), 'popular_place', 'confirmed', 6, '2001-05-07')"));
+    }
+
+    [Test]
     public void RecommendationFeedback_RejectsUnknownNoveltyLevel()
     {
         Assert.ThrowsAsync<PostgresException>(() => InsertFeedbackAsync("2001-04-06", "nearby_new_place", "accepted", null, 1, "'extreme'"));

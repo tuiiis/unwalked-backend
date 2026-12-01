@@ -131,6 +131,7 @@ erDiagram
         varchar novelty_area
         varchar novelty_recency
         varchar novelty_category
+        smallint rating
         date received_on
     }
     feedback_daily_total {
@@ -143,6 +144,7 @@ erDiagram
         varchar novelty_area
         varchar novelty_recency
         varchar novelty_category
+        smallint rating
         integer event_count
     }
 ```
@@ -319,13 +321,14 @@ One anonymous reaction to a recommendation, used for the research part of the th
 |---|---|---|---|
 | id | bigint identity | no | Primary key |
 | event_id | uuid | no | Id generated on the phone. Unique, so a retried request is stored once |
-| recommendation_type | varchar(32) | no | `nearby_new_place`, `along_habitual_route`, `unvisited_cell` or `walking_route` |
-| action | varchar(16) | no | `accepted`, `dismissed` or `visited` |
+| recommendation_type | varchar(32) | no | `nearby_new_place`, `along_habitual_route`, `unvisited_cell`, `walking_route`, `closest_place` or `popular_place` |
+| action | varchar(16) | no | `accepted`, `dismissed`, `visited`, `opened` (the user opened the place card), `confirmed` or `rejected` (the user answered whether a visit the tracker guessed really happened) |
 | category_id | integer | yes | Category of the recommended place, `ON DELETE SET NULL` |
 | novelty_distance | varchar(8) | yes | `low`, `medium` or `high`: how far the place is from streets the user walks often |
 | novelty_area | varchar(8) | yes | `low`, `medium` or `high`: how little of the surrounding area the user has walked |
 | novelty_recency | varchar(8) | yes | `low`, `medium` or `high`: how long ago the user was last near the place |
 | novelty_category | varchar(8) | yes | `low`, `medium` or `high`: how rarely the user has stopped at places of this category |
+| rating | smallint | yes | 1 to 5, only with `confirmed` |
 | received_on | date | no | Day only, no time, to avoid linking reactions to sessions |
 
 The phone computes the four novelty levels and sends only the level, never the distance, the date or the area behind it. A level is missing when the phone could not compute it.
@@ -342,9 +345,10 @@ Daily counts of reactions older than the retention window. The `aggregate_feedba
 | action | varchar(16) | no | Same values as in `recommendation_feedback` |
 | category_id | integer | yes | Category, `ON DELETE SET NULL` |
 | novelty_distance, novelty_area, novelty_recency, novelty_category | varchar(8) | yes | Same values as in `recommendation_feedback` |
+| rating | smallint | yes | Same values as in `recommendation_feedback` |
 | event_count | integer | no | Number of reactions, positive |
 
-The combination of day, type, action, category and the four novelty levels is unique, with `NULLS NOT DISTINCT`, so reactions without a category also land in a single row.
+The combination of day, type, action, category, the four novelty levels and the rating is unique, with `NULLS NOT DISTINCT`, so reactions without a category also land in a single row.
 
 ## Indexes
 

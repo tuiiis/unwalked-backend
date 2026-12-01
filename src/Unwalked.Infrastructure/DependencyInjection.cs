@@ -6,6 +6,7 @@ using Npgsql;
 using Unwalked.Application.Abstractions;
 using Unwalked.Infrastructure.Areas;
 using Unwalked.Infrastructure.Persistence;
+using Unwalked.Infrastructure.Popular;
 using Unwalked.Infrastructure.Persistence.Repositories;
 using Unwalked.Infrastructure.Security;
 using Unwalked.Infrastructure.Time;
@@ -45,6 +46,9 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(95);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Unwalked/0.2 (student diploma project)");
         });
+
+        services.Configure<TripAdvisorOptions>(configuration.GetSection(TripAdvisorOptions.SectionName));
+        services.AddHttpClient<IPopularPlaceSource, TripAdvisorPlaceSource>(client => client.Timeout = TimeSpan.FromSeconds(15));
 
         return services
             .AddSingleton<IClock, SystemClock>()

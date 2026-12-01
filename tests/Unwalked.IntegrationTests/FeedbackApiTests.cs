@@ -43,6 +43,34 @@ public class FeedbackApiTests : ApiTestBase
     }
 
     [Test]
+    public async Task Submit_CountsAnsweredVisitsAndRatingsInStats()
+    {
+        var before = await PopularAsync();
+
+        var confirmed = await Client.PostAsJsonAsync("/api/v1/feedback", new { eventId = Guid.NewGuid(), recommendationType = "popular_place", action = "confirmed", category = (string?)null, rating = 5 });
+        await Client.PostAsJsonAsync("/api/v1/feedback", new { eventId = Guid.NewGuid(), recommendationType = "popular_place", action = "rejected", category = (string?)null });
+        await Client.PostAsJsonAsync("/api/v1/feedback", new { eventId = Guid.NewGuid(), recommendationType = "popular_place", action = "opened", category = (string?)null });
+        var after = await PopularAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(confirmed.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(after.Confirmed - before.Confirmed, Is.EqualTo(1));
+            Assert.That(after.Rejected - before.Rejected, Is.EqualTo(1));
+            Assert.That(after.Opened - before.Opened, Is.EqualTo(1));
+            Assert.That(after.AverageRating, Is.Not.Null);
+        });
+    }
+
+    [Test]
+    public async Task Submit_RejectsRatingAboveFive()
+    {
+        var response = await Client.PostAsJsonAsync("/api/v1/feedback", new { eventId = Guid.NewGuid(), recommendationType = "closest_place", action = "confirmed", category = (string?)null, rating = 9 });
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    [Test]
     public async Task Submit_RejectsUnknownNoveltyLevel()
     {
         var response = await Client.PostAsJsonAsync("/api/v1/feedback", new { eventId = Guid.NewGuid(), recommendationType = "nearby_new_place", action = "accepted", novelty = new { distance = "far" } });
@@ -89,5 +117,12 @@ public class FeedbackApiTests : ApiTestBase
         var stats = await ReadJsonAsync(await Client.GetAsync("/api/v1/feedback/stats"));
         var row = stats["novelty"]!.AsArray().Single(entry => entry!["measure"]!.GetValue<string>() == measure && entry["level"]!.GetValue<string>() == level);
         return row!["accepted"]!.GetValue<long>();
+    }
+
+    private async Task<(long Opened, long Confirmed, long Rejected, double? AverageRating)> PopularAsync()
+    {
+        var stats = await ReadJsonAsync(await Client.GetAsync("/api/v1/feedback/stats"));
+        var row = stats["types"]!.AsArray().Single(entry => entry!["recommendationType"]!.GetValue<string>() == "popular_place")!;
+        return (row["opened"]!.GetValue<long>(), row["confirmed"]!.GetValue<long>(), row["rejected"]!.GetValue<long>(), row["averageRating"]?.GetValue<double>());
     }
 }

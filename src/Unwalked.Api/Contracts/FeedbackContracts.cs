@@ -11,7 +11,8 @@ public sealed record SubmitFeedbackRequest(
     [Required] string RecommendationType,
     [Required] string Action,
     string? Category,
-    NoveltyRequest? Novelty = null);
+    NoveltyRequest? Novelty = null,
+    [Range(1, 5)] int? Rating = null);
 
 public sealed record NoveltyRequest(string? Distance, string? Area, string? Recency, string? Category);
 
@@ -29,7 +30,12 @@ public sealed record RecommendationTypeStatsResponse(
     long Dismissed,
     long Visited,
     double? AcceptanceRate,
-    double? VisitRate)
+    double? VisitRate,
+    long Opened,
+    long Confirmed,
+    long Rejected,
+    double? ConfirmationRate,
+    double? AverageRating)
 {
     /// <summary>
     /// Maps domain statistics to the wire format.
@@ -40,7 +46,12 @@ public sealed record RecommendationTypeStatsResponse(
         stats.Dismissed,
         stats.Visited,
         stats.AcceptanceRate,
-        stats.VisitRate);
+        stats.VisitRate,
+        stats.Opened,
+        stats.Confirmed,
+        stats.Rejected,
+        stats.ConfirmationRate,
+        stats.AverageRating);
 }
 
 public sealed record NoveltyLevelStatsResponse(

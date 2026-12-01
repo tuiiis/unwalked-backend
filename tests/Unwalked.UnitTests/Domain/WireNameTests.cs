@@ -29,7 +29,7 @@ public class WireNameTests
         Assert.Multiple(() =>
         {
             Assert.That(error!.Field, Is.EqualTo("action"));
-            Assert.That(error.Message, Is.EqualTo("'liked' is not one of: accepted, dismissed, visited."));
+            Assert.That(error.Message, Is.EqualTo("'liked' is not one of: accepted, dismissed, visited, opened, confirmed, rejected."));
         });
     }
 

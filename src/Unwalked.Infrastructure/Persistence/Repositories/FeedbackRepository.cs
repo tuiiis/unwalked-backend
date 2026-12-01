@@ -27,8 +27,8 @@ public sealed class FeedbackRepository(UnwalkedDbContext db) : IFeedbackReposito
     public async Task<IReadOnlyList<FeedbackCount>> CountAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
         await db.Feedback
             .Where(feedback => feedback.ReceivedOn >= from && feedback.ReceivedOn <= to)
-            .GroupBy(feedback => new { feedback.RecommendationType, feedback.Action })
-            .Select(group => new FeedbackCount(group.Key.RecommendationType, group.Key.Action, group.LongCount()))
+            .GroupBy(feedback => new { feedback.RecommendationType, feedback.Action, feedback.Rating })
+            .Select(group => new FeedbackCount(group.Key.RecommendationType, group.Key.Action, group.LongCount(), group.Key.Rating))
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<NoveltyCount>> CountByNoveltyAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)

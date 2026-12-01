@@ -41,6 +41,31 @@ public class FeedbackServiceTests
     }
 
     [Test]
+    public async Task Submit_StoresRatingOfAConfirmedVisit()
+    {
+        await service.SubmitAsync(new SubmitFeedbackCommand(Guid.NewGuid(), "popular_place", "confirmed", null, null, 4), CancellationToken.None);
+
+        var stored = feedback.Entries.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(stored.RecommendationType, Is.EqualTo(RecommendationType.PopularPlace));
+            Assert.That(stored.Action, Is.EqualTo(FeedbackAction.Confirmed));
+            Assert.That(stored.Rating, Is.EqualTo(4));
+        });
+    }
+
+    [TestCase("accepted", 4)]
+    [TestCase("confirmed", 0)]
+    [TestCase("confirmed", 6)]
+    public void Submit_RejectsRatingOutsideAConfirmedVisit(string action, int rating)
+    {
+        var error = Assert.ThrowsAsync<DomainValidationException>(() =>
+            service.SubmitAsync(new SubmitFeedbackCommand(Guid.NewGuid(), "closest_place", action, null, null, rating), CancellationToken.None));
+
+        Assert.That(error!.Field, Is.EqualTo("rating"));
+    }
+
+    [Test]
     public async Task Submit_StoresNoveltyLevels()
     {
         var novelty = new SubmitNovelty("high", " Medium ", null, "low");

@@ -461,7 +461,7 @@ paths:
       tags:
         - Feedback
       summary: Acceptance and visit rates per recommendation type.
-      description: Acceptance rate is accepted over accepted plus dismissed. Visit rate is visited over accepted. Rates are null when the denominator is zero. The novelty list repeats the same counts for each level of the four novelty measures the app reports. The range may span at most 366 days.
+      description: 'Acceptance rate is accepted over accepted plus dismissed. Visit rate is visited over accepted. Opened counts place cards the user opened. Confirmation rate is confirmed over confirmed plus rejected, for visits the tracker guessed and the user answered. Average rating covers confirmed visits rated 1 to 5. Rates are null when the denominator is zero. The novelty list repeats the same counts for each level of the four novelty measures the app reports. The range may span at most 366 days.'
       operationId: getFeedbackStats
       parameters:
         - name: from
@@ -565,6 +565,57 @@ paths:
                     title: An unexpected error occurred.
                     status: 500
                     traceId: 0HNQ6B3DSL1FA:00000001
+      security:
+        - { }
+  /api/v1/places/popular:
+    get:
+      tags:
+        - Places
+      summary: 'Most reviewed attractions around a point, from Tripadvisor.'
+      description: 'Answered live from Tripadvisor and never cached or stored, as their terms require. Sorted by number of reviews. Clients must show the rating image, the review count and a link to the Tripadvisor page. Answers 503 when the server has no Tripadvisor key or Tripadvisor does not answer.'
+      operationId: findPopularPlaces
+      parameters:
+        - name: lat
+          in: query
+          description: Latitude in WGS84 degrees.
+          required: true
+          schema:
+            type: number
+            format: double
+        - name: lon
+          in: query
+          description: Longitude in WGS84 degrees.
+          required: true
+          schema:
+            type: number
+            format: double
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PopularPlaceResponse'
+        '400':
+          description: The request is invalid. 'errors' maps each invalid field to its messages.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '503':
+          description: Service Unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '500':
+          description: Unexpected server error. The body carries a traceId to quote in bug reports.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
       security:
         - { }
   /api/v1/places/near:
@@ -1334,6 +1385,45 @@ components:
           format: int32
           nullable: true
       additionalProperties: false
+    PopularPlaceResponse:
+      required:
+        - lat
+        - locationId
+        - lon
+        - name
+        - reviews
+      type: object
+      properties:
+        locationId:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          nullable: true
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        rating:
+          type: number
+          format: double
+          nullable: true
+        reviews:
+          type: integer
+          format: int32
+        ratingImageUrl:
+          type: string
+          nullable: true
+        webUrl:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+      additionalProperties: false
     ProblemDetails:
       type: object
       properties:
@@ -1357,8 +1447,11 @@ components:
     RecommendationTypeStatsResponse:
       required:
         - accepted
+        - confirmed
         - dismissed
+        - opened
         - recommendationType
+        - rejected
         - visited
       type: object
       properties:
@@ -1378,6 +1471,23 @@ components:
           format: double
           nullable: true
         visitRate:
+          type: number
+          format: double
+          nullable: true
+        opened:
+          type: integer
+          format: int64
+        confirmed:
+          type: integer
+          format: int64
+        rejected:
+          type: integer
+          format: int64
+        confirmationRate:
+          type: number
+          format: double
+          nullable: true
+        averageRating:
           type: number
           format: double
           nullable: true
@@ -1455,6 +1565,10 @@ components:
           nullable: true
         novelty:
           $ref: '#/components/schemas/NoveltyRequest'
+        rating:
+          type: integer
+          format: int32
+          nullable: true
       additionalProperties: false
     ValidationProblemDetails:
       type: object

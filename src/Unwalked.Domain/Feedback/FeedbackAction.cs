@@ -17,4 +17,7 @@ public enum FeedbackAction
     /// The user later visited the recommended place.
     /// </summary>
     Visited,
+    Opened,
+    Confirmed,
+    Rejected,
 }

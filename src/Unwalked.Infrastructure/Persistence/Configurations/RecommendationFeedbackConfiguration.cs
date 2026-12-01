@@ -17,6 +17,7 @@ public sealed class RecommendationFeedbackConfiguration : IEntityTypeConfigurati
             table.HasCheckConstraint("ck_recommendation_feedback_type", $"recommendation_type IN ({FeedbackColumns.AllowedValues<RecommendationType>()})");
             table.HasCheckConstraint("ck_recommendation_feedback_action", $"action IN ({FeedbackColumns.AllowedValues<FeedbackAction>()})");
             FeedbackColumns.AddNoveltyChecks(table, "recommendation_feedback");
+            table.HasCheckConstraint("ck_recommendation_feedback_rating", "rating BETWEEN 1 AND 5");
         });
         builder.HasKey(feedback => feedback.Id);
         FeedbackColumns.Configure(builder.Property(feedback => feedback.RecommendationType), builder.Property(feedback => feedback.Action));

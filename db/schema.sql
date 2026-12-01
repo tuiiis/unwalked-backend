@@ -405,3 +405,57 @@ VALUES ('20261128221051_FeedbackNovelty', '10.0.13');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE recommendation_feedback DROP CONSTRAINT ck_recommendation_feedback_action;
+
+ALTER TABLE recommendation_feedback DROP CONSTRAINT ck_recommendation_feedback_type;
+
+DROP INDEX ux_feedback_daily_total_group;
+
+ALTER TABLE feedback_daily_total DROP CONSTRAINT ck_feedback_daily_total_action;
+
+ALTER TABLE feedback_daily_total DROP CONSTRAINT ck_feedback_daily_total_type;
+
+ALTER TABLE recommendation_feedback ADD rating smallint;
+
+ALTER TABLE feedback_daily_total ADD rating smallint;
+
+ALTER TABLE recommendation_feedback ADD CONSTRAINT ck_recommendation_feedback_action CHECK (action IN ('accepted', 'dismissed', 'visited', 'opened', 'confirmed', 'rejected'));
+
+ALTER TABLE recommendation_feedback ADD CONSTRAINT ck_recommendation_feedback_rating CHECK (rating BETWEEN 1 AND 5);
+
+ALTER TABLE recommendation_feedback ADD CONSTRAINT ck_recommendation_feedback_type CHECK (recommendation_type IN ('nearby_new_place', 'along_habitual_route', 'unvisited_cell', 'walking_route', 'closest_place', 'popular_place'));
+
+CREATE UNIQUE INDEX ux_feedback_daily_total_group ON feedback_daily_total (received_on, recommendation_type, action, category_id, novelty_distance, novelty_area, novelty_recency, novelty_category, rating) NULLS NOT DISTINCT;
+
+ALTER TABLE feedback_daily_total ADD CONSTRAINT ck_feedback_daily_total_action CHECK (action IN ('accepted', 'dismissed', 'visited', 'opened', 'confirmed', 'rejected'));
+
+ALTER TABLE feedback_daily_total ADD CONSTRAINT ck_feedback_daily_total_rating CHECK (rating BETWEEN 1 AND 5);
+
+ALTER TABLE feedback_daily_total ADD CONSTRAINT ck_feedback_daily_total_type CHECK (recommendation_type IN ('nearby_new_place', 'along_habitual_route', 'unvisited_cell', 'walking_route', 'closest_place', 'popular_place'));
+
+CREATE OR REPLACE PROCEDURE aggregate_feedback(cutoff date)
+LANGUAGE sql AS $$
+    WITH moved AS (
+        DELETE FROM recommendation_feedback
+        WHERE received_on < cutoff
+        RETURNING received_on, recommendation_type, action, category_id,
+                  novelty_distance, novelty_area, novelty_recency, novelty_category, rating
+    )
+    INSERT INTO feedback_daily_total (received_on, recommendation_type, action, category_id,
+                                      novelty_distance, novelty_area, novelty_recency, novelty_category, rating, event_count)
+    SELECT received_on, recommendation_type, action, category_id,
+           novelty_distance, novelty_area, novelty_recency, novelty_category, rating, count(*)
+    FROM moved
+    GROUP BY received_on, recommendation_type, action, category_id,
+             novelty_distance, novelty_area, novelty_recency, novelty_category, rating
+    ON CONFLICT (received_on, recommendation_type, action, category_id,
+                 novelty_distance, novelty_area, novelty_recency, novelty_category, rating)
+    DO UPDATE SET event_count = feedback_daily_total.event_count + EXCLUDED.event_count;
+$$;
+
+INSERT INTO "__EFMigrationsHistory" (migration_id, product_version)
+VALUES ('20261201203644_StudyAnswers', '10.0.13');
+
+COMMIT;
+

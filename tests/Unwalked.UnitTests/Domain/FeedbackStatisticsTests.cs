@@ -38,4 +38,28 @@ public class FeedbackStatisticsTests
             Assert.That(stats[RecommendationType.UnvisitedCell].AcceptanceRate, Is.Null);
         });
     }
+
+    [Test]
+    public void Summarize_ComputesConfirmationRateAndAverageRating()
+    {
+        FeedbackCount[] counts =
+        [
+            new(RecommendationType.PopularPlace, FeedbackAction.Opened, 5),
+            new(RecommendationType.PopularPlace, FeedbackAction.Confirmed, 2, 5),
+            new(RecommendationType.PopularPlace, FeedbackAction.Confirmed, 1, 2),
+            new(RecommendationType.PopularPlace, FeedbackAction.Confirmed, 1),
+            new(RecommendationType.PopularPlace, FeedbackAction.Rejected, 1),
+        ];
+
+        var popular = FeedbackStatistics.Summarize(counts).Single(row => row.RecommendationType == RecommendationType.PopularPlace);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(popular.Opened, Is.EqualTo(5));
+            Assert.That(popular.Confirmed, Is.EqualTo(4));
+            Assert.That(popular.Rejected, Is.EqualTo(1));
+            Assert.That(popular.ConfirmationRate, Is.EqualTo(0.8));
+            Assert.That(popular.AverageRating, Is.EqualTo(4));
+        });
+    }
 }

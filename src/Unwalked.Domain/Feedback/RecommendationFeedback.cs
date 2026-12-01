@@ -26,6 +26,8 @@ public sealed class RecommendationFeedback
 
     public NoveltyLevel? NoveltyCategory { get; set; }
 
+    public short? Rating { get; set; }
+
     /// <summary>
     /// Day the server received the event. The time is not stored so reactions cannot be linked to sessions.
     /// </summary>

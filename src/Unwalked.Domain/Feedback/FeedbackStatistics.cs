@@ -3,7 +3,7 @@ namespace Unwalked.Domain.Feedback;
 /// <summary>
 /// Number of feedback events of one type and action.
 /// </summary>
-public sealed record FeedbackCount(RecommendationType RecommendationType, FeedbackAction Action, long Count);
+public sealed record FeedbackCount(RecommendationType RecommendationType, FeedbackAction Action, long Count, short? Rating = null);
 
 /// <summary>
 /// Counts and rates for one recommendation type. A rate is null when its denominator is zero.
@@ -14,7 +14,12 @@ public sealed record RecommendationTypeStats(
     long Dismissed,
     long Visited,
     double? AcceptanceRate,
-    double? VisitRate);
+    double? VisitRate,
+    long Opened = 0,
+    long Confirmed = 0,
+    long Rejected = 0,
+    double? ConfirmationRate = null,
+    double? AverageRating = null);
 
 public sealed record NoveltyCount(NoveltyMeasure Measure, NoveltyLevel Level, FeedbackAction Action, long Count);
 
@@ -68,6 +73,10 @@ public static class FeedbackStatistics
         var dismissed = Sum(counts, FeedbackAction.Dismissed);
         var visited = Sum(counts, FeedbackAction.Visited);
         var decided = accepted + dismissed;
+        var confirmed = Sum(counts, FeedbackAction.Confirmed);
+        var rejected = Sum(counts, FeedbackAction.Rejected);
+        var rated = counts.Where(count => count.Action == FeedbackAction.Confirmed && count.Rating.HasValue).ToList();
+        var ratings = rated.Sum(count => count.Count);
 
         return new RecommendationTypeStats(
             type,
@@ -75,7 +84,12 @@ public static class FeedbackStatistics
             dismissed,
             visited,
             Ratio(accepted, decided),
-            Ratio(visited, accepted));
+            Ratio(visited, accepted),
+            Sum(counts, FeedbackAction.Opened),
+            confirmed,
+            rejected,
+            Ratio(confirmed, confirmed + rejected),
+            ratings == 0 ? null : Math.Round((double)rated.Sum(count => count.Rating!.Value * count.Count) / ratings, 2));
     }
 
     private static long Sum(IEnumerable<FeedbackCount> counts, FeedbackAction action) =>

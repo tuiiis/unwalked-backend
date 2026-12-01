@@ -23,6 +23,8 @@ public sealed class FeedbackDailyTotal
 
     public NoveltyLevel? NoveltyCategory { get; set; }
 
+    public short? Rating { get; set; }
+
     /// <summary>
     /// Number of events in this group.
     /// </summary>

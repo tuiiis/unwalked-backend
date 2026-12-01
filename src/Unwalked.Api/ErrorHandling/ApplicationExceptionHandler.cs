@@ -28,6 +28,7 @@ public sealed partial class ApplicationExceptionHandler(IProblemDetailsService p
             ConflictException => Problem(StatusCodes.Status409Conflict, "Conflict.", exception.Message),
             AuthenticationFailedException => Problem(StatusCodes.Status401Unauthorized, "Authentication failed.", exception.Message),
             TooManyRequestsException => Problem(StatusCodes.Status429TooManyRequests, "Too many requests.", exception.Message),
+            ServiceUnavailableException => Problem(StatusCodes.Status503ServiceUnavailable, "Service unavailable.", exception.Message),
             OperationCanceledException when httpContext.RequestAborted.IsCancellationRequested =>
                 Problem(StatusCodes.Status499ClientClosedRequest, "Request cancelled.", null),
             _ => Problem(StatusCodes.Status500InternalServerError, "An unexpected error occurred.", null),

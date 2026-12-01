@@ -25,8 +25,8 @@ public sealed class InMemoryFeedbackRepository : IFeedbackRepository
         LastCountedRange = (from, to);
         IReadOnlyList<FeedbackCount> counts = Entries
             .Where(entry => entry.ReceivedOn >= from && entry.ReceivedOn <= to)
-            .GroupBy(entry => (entry.RecommendationType, entry.Action))
-            .Select(group => new FeedbackCount(group.Key.RecommendationType, group.Key.Action, group.LongCount()))
+            .GroupBy(entry => (entry.RecommendationType, entry.Action, entry.Rating))
+            .Select(group => new FeedbackCount(group.Key.RecommendationType, group.Key.Action, group.LongCount(), group.Key.Rating))
             .ToList();
         return Task.FromResult(counts);
     }

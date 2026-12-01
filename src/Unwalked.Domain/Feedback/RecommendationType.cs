@@ -21,4 +21,6 @@ public enum RecommendationType
     /// A generated walk through unwalked streets.
     /// </summary>
     WalkingRoute,
+    ClosestPlace,
+    PopularPlace,
 }

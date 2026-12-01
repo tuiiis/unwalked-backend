@@ -31,6 +31,10 @@ public sealed class FeedbackService(IFeedbackRepository feedback, ICategoryRepos
         var action = WireName.Parse<FeedbackAction>("action", command.Action);
         var categoryId = await ResolveCategoryAsync(command.Category, cancellationToken);
         var novelty = ParseNovelty(command.Novelty);
+        if (command.Rating is { } rating && (action != FeedbackAction.Confirmed || rating is < 1 or > 5))
+        {
+            throw new DomainValidationException("rating", "Rating must be 1 to 5 and only comes with the confirmed action.");
+        }
 
         var entry = new RecommendationFeedback
         {
@@ -42,6 +46,7 @@ public sealed class FeedbackService(IFeedbackRepository feedback, ICategoryRepos
             NoveltyArea = novelty.Area,
             NoveltyRecency = novelty.Recency,
             NoveltyCategory = novelty.Category,
+            Rating = (short?)command.Rating,
             ReceivedOn = DateOnly.FromDateTime(clock.UtcNow.UtcDateTime),
         };
 
