@@ -115,10 +115,11 @@ internal sealed class ExamplesFilter : IOperationFilter
                 new("withNovelty", "The user opened a place, with the four novelty levels the app computed", """{"eventId":"5a2e8c41-7b3d-4f90-a1c6-3e9d2b7f0c58","recommendationType":"nearby_new_place","action":"accepted","category":"cafe","novelty":{"distance":"high","area":"medium","recency":"high","category":"low"}}"""),
                 new("visited", "The user later stayed at an accepted place", """{"eventId":"c3b19e70-2d5a-4c8e-9f14-8a6e0d2b7c93","recommendationType":"nearby_new_place","action":"visited","category":"cafe","novelty":{"distance":"high","area":"medium","recency":"high","category":"low"}}"""),
                 new("dismissed", "The user tapped Not now on a walking route", """{"eventId":"0b6c2e7a-91d4-4f3e-8f0a-6d2b9c3e4a21","recommendationType":"walking_route","action":"dismissed"}"""),
+                new("confirmed", "The user confirmed a visit the tracker guessed and rated the place", """{"eventId":"9e4d2a71-5c3b-4e8f-b0a6-1d7c3e9f2b48","recommendationType":"popular_place","action":"confirmed","category":"museum","rating":4}"""),
             ],
             Responses: new()
             {
-                ["400"] = [new("unknownType", "A recommendation type that does not exist", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"recommendationType":["'teleport' is not one of: nearby_new_place, along_habitual_route, unvisited_cell, walking_route."]},"traceId":"0HNQ6B3DSL1F6:00000001"}""")],
+                ["400"] = [new("unknownType", "A recommendation type that does not exist", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"recommendationType":["'teleport' is not one of: nearby_new_place, along_habitual_route, unvisited_cell, walking_route, closest_place, popular_place."]},"traceId":"0HNQ6B3DSL1F6:00000001"}""")],
             }),
         ["getFeedbackStats"] = new(
             Requests: [],
@@ -128,10 +129,12 @@ internal sealed class ExamplesFilter : IOperationFilter
                 [
                     new("mixed", "Some types have feedback, one has none", """
                         {"from":"2026-10-01","to":"2026-11-22","types":[
-                          {"recommendationType":"nearby_new_place","accepted":14,"dismissed":6,"visited":9,"acceptanceRate":0.7,"visitRate":0.6428571428571429},
-                          {"recommendationType":"along_habitual_route","accepted":8,"dismissed":8,"visited":3,"acceptanceRate":0.5,"visitRate":0.375},
-                          {"recommendationType":"unvisited_cell","accepted":2,"dismissed":10,"visited":1,"acceptanceRate":0.16666666666666666,"visitRate":0.5},
-                          {"recommendationType":"walking_route","accepted":0,"dismissed":0,"visited":0}],
+                          {"recommendationType":"nearby_new_place","accepted":14,"dismissed":6,"visited":9,"acceptanceRate":0.7,"visitRate":0.6428571428571429,"opened":31,"confirmed":7,"rejected":2,"confirmationRate":0.7778,"averageRating":4.17},
+                          {"recommendationType":"along_habitual_route","accepted":8,"dismissed":8,"visited":3,"acceptanceRate":0.5,"visitRate":0.375,"opened":12,"confirmed":3,"rejected":0,"confirmationRate":1.0,"averageRating":3.67},
+                          {"recommendationType":"unvisited_cell","accepted":2,"dismissed":10,"visited":1,"acceptanceRate":0.16666666666666666,"visitRate":0.5,"opened":4,"confirmed":1,"rejected":0,"confirmationRate":1.0,"averageRating":null},
+                          {"recommendationType":"walking_route","accepted":0,"dismissed":0,"visited":0,"opened":0,"confirmed":0,"rejected":0},
+                          {"recommendationType":"closest_place","accepted":5,"dismissed":3,"visited":2,"acceptanceRate":0.625,"visitRate":0.4,"opened":18,"confirmed":2,"rejected":1,"confirmationRate":0.6667,"averageRating":4.0},
+                          {"recommendationType":"popular_place","accepted":6,"dismissed":1,"visited":4,"acceptanceRate":0.8571,"visitRate":0.6667,"opened":22,"confirmed":4,"rejected":0,"confirmationRate":1.0,"averageRating":4.5}],
                          "novelty":[
                           {"measure":"distance","level":"low","accepted":3,"dismissed":4,"visited":2,"acceptanceRate":0.4286,"visitRate":0.6667},
                           {"measure":"distance","level":"medium","accepted":6,"dismissed":1,"visited":4,"acceptanceRate":0.8571,"visitRate":0.6667},

@@ -418,6 +418,14 @@ paths:
                   eventId: 0b6c2e7a-91d4-4f3e-8f0a-6d2b9c3e4a21
                   recommendationType: walking_route
                   action: dismissed
+              confirmed:
+                summary: The user confirmed a visit the tracker guessed and rated the place
+                value:
+                  eventId: 9e4d2a71-5c3b-4e8f-b0a6-1d7c3e9f2b48
+                  recommendationType: popular_place
+                  action: confirmed
+                  category: museum
+                  rating: 4
       responses:
         '201':
           description: Created
@@ -438,7 +446,7 @@ paths:
                     status: 400
                     errors:
                       recommendationType:
-                        - '''teleport'' is not one of: nearby_new_place, along_habitual_route, unvisited_cell, walking_route.'
+                        - '''teleport'' is not one of: nearby_new_place, along_habitual_route, unvisited_cell, walking_route, closest_place, popular_place.'
                     traceId: 0HNQ6B3DSL1F6:00000001
         '500':
           description: Unexpected server error. The body carries a traceId to quote in bug reports.
@@ -496,22 +504,62 @@ paths:
                         visited: 9
                         acceptanceRate: 0.7
                         visitRate: 0.64285713
+                        opened: 31
+                        confirmed: 7
+                        rejected: 2
+                        confirmationRate: 0.7778
+                        averageRating: 4.17
                       - recommendationType: along_habitual_route
                         accepted: 8
                         dismissed: 8
                         visited: 3
                         acceptanceRate: 0.5
                         visitRate: 0.375
+                        opened: 12
+                        confirmed: 3
+                        rejected: 0
+                        confirmationRate: 1
+                        averageRating: 3.67
                       - recommendationType: unvisited_cell
                         accepted: 2
                         dismissed: 10
                         visited: 1
                         acceptanceRate: 0.16666667
                         visitRate: 0.5
+                        opened: 4
+                        confirmed: 1
+                        rejected: 0
+                        confirmationRate: 1
+                        averageRating: 
                       - recommendationType: walking_route
                         accepted: 0
                         dismissed: 0
                         visited: 0
+                        opened: 0
+                        confirmed: 0
+                        rejected: 0
+                      - recommendationType: closest_place
+                        accepted: 5
+                        dismissed: 3
+                        visited: 2
+                        acceptanceRate: 0.625
+                        visitRate: 0.4
+                        opened: 18
+                        confirmed: 2
+                        rejected: 1
+                        confirmationRate: 0.6667
+                        averageRating: 4
+                      - recommendationType: popular_place
+                        accepted: 6
+                        dismissed: 1
+                        visited: 4
+                        acceptanceRate: 0.8571
+                        visitRate: 0.6667
+                        opened: 22
+                        confirmed: 4
+                        rejected: 0
+                        confirmationRate: 1
+                        averageRating: 4.5
                     novelty:
                       - measure: distance
                         level: low
