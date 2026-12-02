@@ -8,6 +8,7 @@ using Unwalked.Infrastructure.Areas;
 using Unwalked.Infrastructure.Persistence;
 using Unwalked.Infrastructure.Popular;
 using Unwalked.Infrastructure.Persistence.Repositories;
+using Unwalked.Infrastructure.Routing;
 using Unwalked.Infrastructure.Security;
 using Unwalked.Infrastructure.Time;
 
@@ -56,6 +57,13 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(60);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Unwalked/0.2 (student diploma project)");
         });
+
+        services.AddHttpClient<IWalkingRouteSource, OsrmRouteSource>(client =>
+        {
+            client.BaseAddress = new Uri(configuration["Routing:OsrmUrl"] ?? OsrmRouteSource.DefaultUrl);
+            client.Timeout = TimeSpan.FromSeconds(15);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Unwalked/0.2 (student diploma project)");
+        }).RemoveAllLoggers();
 
         return services
             .AddSingleton<IClock, SystemClock>()

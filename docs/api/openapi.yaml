@@ -1,14 +1,14 @@
 openapi: 3.0.4
 info:
   title: Places and sharing API
-  description: 'Place catalogue queries, catalogue areas, achievement share links and anonymous recommendation feedback for the mobile app.'
+  description: 'Place catalogue queries, catalogue areas, walking routes, achievement share links and anonymous recommendation feedback for the mobile app.'
   contact:
     name: Tatsiana Halaburda
     url: https://ehu.lt
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
-  version: '1.4.0'
+  version: '1.5.0'
 servers:
   - url: /
     description: The host that serves this document
@@ -978,6 +978,109 @@ paths:
                     traceId: 0HNQ6B3DSL1FA:00000001
       security:
         - { }
+  /api/v1/routes/walking:
+    post:
+      tags:
+        - Routes
+      summary: Walking route through 2-30 points in order.
+      description: 'The server asks the public OSRM instance of FOSSGIS, so the routing provider sees the server and not the phone. The request needs no account. Waypoints travel in the body and are neither stored nor logged. Clients must credit OpenStreetMap contributors (ODbL). Answers 404 when the points cannot be connected on foot and 503 when the routing server does not answer.'
+      operationId: findWalkingRoute
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WalkingRouteRequest'
+            examples:
+              twoPoints:
+                summary: Cathedral Square to Gediminas Tower
+                value:
+                  waypoints:
+                    - lat: 54.6858
+                      lon: 25.2877
+                    - lat: 54.6867
+                      lon: 25.2906
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalkingRouteResponse'
+              examples:
+                found:
+                  summary: First points of a short walk
+                  value:
+                    distanceMeters: 787.2
+                    path:
+                      - lat: 54.686176
+                        lon: 25.287703
+                      - lat: 54.686176
+                        lon: 25.287874
+                      - lat: 54.686733
+                        lon: 25.287838
+        '400':
+          description: The request is invalid. 'errors' maps each invalid field to its messages.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+              examples:
+                tooFar:
+                  summary: Points more than 100 km apart
+                  value:
+                    type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+                    title: One or more validation errors occurred.
+                    status: 400
+                    errors:
+                      waypoints:
+                        - Waypoints must be at most 100 km apart in total.
+                    traceId: 0HNQ6B3DSL1FD:00000001
+        '404':
+          description: The resource does not exist or is not owned by the caller.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                notConnected:
+                  summary: The points cannot be connected on foot
+                  value:
+                    type: https://tools.ietf.org/html/rfc9110#section-15.5.5
+                    title: Resource not found.
+                    status: 404
+                    detail: Walking route 'through these waypoints' was not found.
+                    traceId: 0HNQ6B3DSL1FE:00000001
+        '503':
+          description: Service Unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                unavailable:
+                  summary: The routing server is down
+                  value:
+                    type: https://tools.ietf.org/html/rfc9110#section-15.6.4
+                    title: Service unavailable.
+                    status: 503
+                    detail: The routing server did not answer. Try again in a minute.
+                    traceId: 0HNQ6B3DSL1FF:00000001
+        '500':
+          description: Unexpected server error. The body carries a traceId to quote in bug reports.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                unexpected:
+                  summary: 'An unhandled failure, quote the traceId'
+                  value:
+                    type: https://tools.ietf.org/html/rfc9110#section-15.6.1
+                    title: An unexpected error occurred.
+                    status: 500
+                    traceId: 0HNQ6B3DSL1FA:00000001
+      security:
+        - { }
   /api/v1/shares:
     post:
       tags:
@@ -1564,6 +1667,19 @@ components:
           type: string
           format: uuid
       additionalProperties: false
+    RoutePoint:
+      required:
+        - lat
+        - lon
+      type: object
+      properties:
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+      additionalProperties: false
     ShareImageRequest:
       required:
         - contentType
@@ -1648,6 +1764,30 @@ components:
             items:
               type: string
       additionalProperties: { }
+    WalkingRouteRequest:
+      required:
+        - waypoints
+      type: object
+      properties:
+        waypoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoutePoint'
+      additionalProperties: false
+    WalkingRouteResponse:
+      required:
+        - distanceMeters
+        - path
+      type: object
+      properties:
+        distanceMeters:
+          type: number
+          format: double
+        path:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoutePoint'
+      additionalProperties: false
   securitySchemes:
     bearer:
       type: http
@@ -1665,5 +1805,7 @@ tags:
     description: 'Anonymous, opt-in feedback on recommendations and its aggregate statistics.'
   - name: Places
     description: 'Read-only place catalogue built from Overture Places and, for areas loaded on request, OpenStreetMap.'
+  - name: Routes
+    description: Walking routes from OpenStreetMap data.
   - name: Shares
     description: Public achievement links.

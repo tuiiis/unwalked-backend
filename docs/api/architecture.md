@@ -14,13 +14,15 @@ flowchart LR
     overture[(Overture Places<br/>monthly release)]
     osm[(OpenStreetMap<br/>Overpass API)]
     tiles[(Protomaps tiles)]
+    osrm[(OSRM<br/>routing.openstreetmap.de)]
 
     user --> app
-    app -- "places by cells or bbox<br/>anonymous feedback<br/>shares with token" --> api
+    app -- "places by cells or bbox<br/>route waypoints<br/>anonymous feedback<br/>shares with token" --> api
     friend -- "open share link" --> api
     api --> db
     overture -. "export and load, offline" .-> db
     api -. "areas on request" .-> osm
+    api -- "route waypoints" --> osrm
     app -- "map tiles" --> tiles
 ```
 
@@ -31,6 +33,7 @@ flowchart LR
 | `auth` | Accounts for share owners | None | Email and password hash |
 | `places` | Read-only catalogue from Overture Places and OpenStreetMap | None | No |
 | `areas` | Areas of the catalogue, loaded from OpenStreetMap on request | None | No. An area is about 250 km², so it does not reveal where a person is |
+| `routes` | Walking routes, forwarded to OSRM without any user data | None | No. Waypoints are not stored or logged |
 | `feedback` | Anonymous reactions to recommendations, for the thesis study | None | No, no account id or location |
 | `shares` | Public achievement links with a generalised image | Token to create and delete | Owner id, never exposed |
 

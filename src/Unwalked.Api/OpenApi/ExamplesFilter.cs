@@ -71,6 +71,15 @@ internal sealed class ExamplesFilter : IOperationFilter
                 ["200"] = [new("cafes", "Cafes in the old town, category=cafe&limit=2", Places)],
                 ["400"] = [new("boxTooLarge", "A one by one degree box", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"bbox":["The bounding box must not exceed 0.25 square degrees."]},"traceId":"0HNQ6B3DSL1F9:00000001"}""")],
             }),
+        ["findWalkingRoute"] = new(
+            Requests: [new("twoPoints", "Cathedral Square to Gediminas Tower", """{"waypoints":[{"lat":54.6858,"lon":25.2877},{"lat":54.6867,"lon":25.2906}]}""")],
+            Responses: new()
+            {
+                ["200"] = [new("found", "First points of a short walk", """{"distanceMeters":787.2,"path":[{"lat":54.686177,"lon":25.287702},{"lat":54.686177,"lon":25.287875},{"lat":54.686735,"lon":25.287838}]}""")],
+                ["400"] = [new("tooFar", "Points more than 100 km apart", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"waypoints":["Waypoints must be at most 100 km apart in total."]},"traceId":"0HNQ6B3DSL1FD:00000001"}""")],
+                ["404"] = [new("notConnected", "The points cannot be connected on foot", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Resource not found.","status":404,"detail":"Walking route 'through these waypoints' was not found.","traceId":"0HNQ6B3DSL1FE:00000001"}""")],
+                ["503"] = [new("unavailable", "The routing server is down", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.6.4","title":"Service unavailable.","status":503,"detail":"The routing server did not answer. Try again in a minute.","traceId":"0HNQ6B3DSL1FF:00000001"}""")],
+            }),
         ["findPlacesByCells"] = new(
             Requests:
             [

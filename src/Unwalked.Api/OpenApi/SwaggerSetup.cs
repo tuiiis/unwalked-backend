@@ -25,8 +25,8 @@ public static class SwaggerSetup
             options.SwaggerDoc(DocumentName, new OpenApiInfo
             {
                 Title = "Places and sharing API",
-                Version = "1.4.0",
-                Description = "Place catalogue queries, catalogue areas, achievement share links and anonymous recommendation feedback for the mobile app.",
+                Version = "1.5.0",
+                Description = "Place catalogue queries, catalogue areas, walking routes, achievement share links and anonymous recommendation feedback for the mobile app.",
                 Contact = new OpenApiContact { Name = "Tatsiana Halaburda", Url = new Uri("https://ehu.lt") },
                 License = new OpenApiLicense { Name = "MIT", Url = new Uri("https://opensource.org/licenses/MIT") },
             });
@@ -134,6 +134,7 @@ public static class SwaggerSetup
             ["Auth"] = "Accounts used only to own achievement shares.",
             ["Feedback"] = "Anonymous, opt-in feedback on recommendations and its aggregate statistics.",
             ["Places"] = "Read-only place catalogue built from Overture Places and, for areas loaded on request, OpenStreetMap.",
+            ["Routes"] = "Walking routes from OpenStreetMap data.",
             ["Shares"] = "Public achievement links.",
         };
 

@@ -2,6 +2,12 @@
 
 All notable changes to the API are listed here. The format follows Keep a Changelog and versions follow semantic versioning.
 
+## [1.5.0] - 2026-12-02
+
+### Added
+
+- Routes: `POST /routes/walking` returns a walking route through 2-30 points. The server asks OSRM, so the phone no longer sends its position to the routing provider
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

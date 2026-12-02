@@ -29,6 +29,12 @@ Base path: `/api/v1`. All bodies are JSON in UTF-8. Errors are `application/prob
 | GET | `/places/in-bbox` | `findPlacesInBoundingBox` | 200 `PlaceResponse[]` | 400 |
 | POST | `/places/by-cells` | `findPlacesByCells` | 200 `PlaceResponse[]` | 400 |
 
+## Routes
+
+| Method | Path | Operation | Success | Errors |
+|---|---|---|---|---|
+| POST | `/routes/walking` | `findWalkingRoute` | 200 `WalkingRouteResponse` | 400, 404, 503 |
+
 ## Areas
 
 | Method | Path | Operation | Success | Errors |

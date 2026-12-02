@@ -4,6 +4,7 @@ using Unwalked.Application.Auth;
 using Unwalked.Application.Feedback;
 using Unwalked.Application.Places;
 using Unwalked.Application.Popular;
+using Unwalked.Application.Routing;
 using Unwalked.Application.Sharing;
 
 namespace Unwalked.Application;
@@ -23,5 +24,6 @@ public static class DependencyInjection
             .AddScoped<AuthService>()
             .AddScoped<ShareService>()
             .AddScoped<FeedbackService>()
-            .AddScoped<PopularPlaceService>();
+            .AddScoped<PopularPlaceService>()
+            .AddScoped<WalkingRouteService>();
 }

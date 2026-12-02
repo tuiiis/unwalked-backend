@@ -20,11 +20,13 @@ flowchart LR
         pg["PostgreSQL 17 + PostGIS 3.5<br/>database unwalked"]
     end
     osm["OpenStreetMap Overpass"]
+    osrm["OSRM, routing.openstreetmap.de"]
 
     phone -- HTTPS --> router --> dyno
     vars -.-> dyno
     dyno -- "TLS, login unwalked_api" --> pg
     dyno -- "area loading" --> osm
+    dyno -- "walking routes" --> osrm
     repo --> ci
     ci -- "all checks passed" --> heroku
     ci -- "push on main" --> ghcr

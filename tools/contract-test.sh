@@ -54,6 +54,8 @@ call 200 GET "/api/v1/places/in-bbox?minLat=54.68&minLon=25.28&maxLat=54.69&maxL
 call 200 POST /api/v1/places/by-cells "{\"cells\":[\"$cell\"]}"
 call 400 POST /api/v1/places/by-cells '{"cells":["not-a-cell"]}'
 
+call 400 POST /api/v1/routes/walking '{"waypoints":[{"lat":54.6858,"lon":25.2877}]}'
+
 call 200 GET /api/v1/areas/851f6077fffffff
 call 400 GET /api/v1/areas/8b1f4030c610fff
 
