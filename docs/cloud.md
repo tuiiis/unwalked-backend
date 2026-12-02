@@ -31,6 +31,19 @@ flowchart LR
     uptime -- "/health, catalogue query" --> router
 ```
 
+## Where the Cloud criterion is implemented
+
+| Requirement | Where | How to check |
+|---|---|---|
+| Public URL | Heroku app `unwalked-api` | Open `/health` and `/swagger` on https://unwalked-api-7820623db8c8.herokuapp.com |
+| Reproducible deployment | [Deployment](deployment.md) | Follow the steps from an empty Heroku and Neon account |
+| Cloud architecture and resource list | Diagram above, [Resources](#resources) | Compare with the [screenshots](#screenshots) |
+| Managed service | Neon PostgreSQL with PostGIS | Neon screenshot, `/health` queries the database |
+| Secrets outside the code | Heroku config vars, [Configuration](#configuration) | Search the repository and its history for keys, only `.env.example` is committed |
+| Network settings | [Network and security](#network-and-security) | `curl -I http://unwalked-api-7820623db8c8.herokuapp.com/health` answers `307` to HTTPS |
+| Git history | Public repository | Commits on `main` |
+| No leftover paid resources | [Costs](#costs) | One paid dyno, stopped with `heroku ps:scale web=0` |
+
 ## Resources
 
 Everything that runs or is billed for this project.
