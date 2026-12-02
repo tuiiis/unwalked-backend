@@ -77,9 +77,9 @@ Passwords come from `.env`, which is never committed.
 dotnet test
 ```
 
-Requires the .NET SDK from `global.json` and Docker for Testcontainers. 153 unit tests and 58 integration tests. The integration tests apply the migrations to a real PostGIS and check the API together with constraints, the trigger, the procedure, the views and role permissions.
+Requires the .NET SDK from `global.json` and Docker for Testcontainers. 180 unit tests and 67 integration tests. The integration tests apply the migrations to a real PostGIS and check the API together with constraints, the trigger, the procedure, the views and role permissions.
 
-Coverage on 28.11.2026 is 98.8% of lines and 94.6% of branches. Unit tests alone cover the business logic: Domain 95.9%, Application 95.3%. To build the report:
+Coverage on 02.12.2026 is 97.1% of lines and 89.8% of branches. Unit tests alone cover the business logic: Domain 98.3%, Application 92.3%. To build the report:
 
 ```bash
 dotnet test --settings coverage.runsettings --collect "XPlat Code Coverage" --results-directory TestResults
