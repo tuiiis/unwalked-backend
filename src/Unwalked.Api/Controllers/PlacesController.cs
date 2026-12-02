@@ -18,17 +18,24 @@ namespace Unwalked.Api.Controllers;
 public sealed class PlacesController(PlaceQueryService places, PopularPlaceService popular) : ControllerBase
 {
     [HttpGet("popular")]
-    [SwaggerOperation(OperationId = "findPopularPlaces", Summary = "Most reviewed attractions around a point, from Tripadvisor.", Description = "Answered live from Tripadvisor and never cached or stored, as their terms require. Sorted by number of reviews. Clients must show the rating image, the review count and a link to the Tripadvisor page. Answers 503 when the server has no Tripadvisor key or Tripadvisor does not answer.")]
+    [SwaggerOperation(OperationId = "findPopularPlaces", Summary = "Best known sights within 2 km, from Wikidata and OpenStreetMap.", Description = "Museums, castles, churches, parks, squares and monuments from Wikidata, plus sights that OpenStreetMap links to Wikidata, sorted by the number of Wikipedia language editions with an article about them. At most 30 places. The first search in an area can take up to a minute: the server then answers 202 with an empty list and a Retry-After header, and the client asks again. Answers are kept for 12 hours per area of about 5 km\u00b2. Clients must credit Wikidata (CC0) and OpenStreetMap contributors (ODbL). Answers 503 when Wikidata does not answer.")]
     [ProducesResponseType<IReadOnlyList<PopularPlaceResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<IReadOnlyList<PopularPlaceResponse>>(StatusCodes.Status202Accepted)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-    public async Task<IReadOnlyList<PopularPlaceResponse>> FindPopular(
+    public async Task<ActionResult<IReadOnlyList<PopularPlaceResponse>>> FindPopular(
         [FromQuery, BindRequired, SwaggerParameter("Latitude in WGS84 degrees.", Required = true)] double lat,
         [FromQuery, BindRequired, SwaggerParameter("Longitude in WGS84 degrees.", Required = true)] double lon,
         CancellationToken cancellationToken)
     {
-        var found = await popular.NearAsync(lat, lon, cancellationToken);
-        return found.Select(PopularPlaceResponse.From).ToList();
+        var answer = await popular.NearAsync(lat, lon, cancellationToken);
+        if (!answer.Ready)
+        {
+            Response.Headers.RetryAfter = "5";
+            return StatusCode(StatusCodes.Status202Accepted, Array.Empty<PopularPlaceResponse>());
+        }
+
+        return answer.Places.Select(PopularPlaceResponse.From).ToList();
     }
 
     [HttpGet("near")]

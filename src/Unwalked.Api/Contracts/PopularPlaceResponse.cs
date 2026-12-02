@@ -3,26 +3,24 @@ using Unwalked.Application.Popular;
 namespace Unwalked.Api.Contracts;
 
 public sealed record PopularPlaceResponse(
-    string LocationId,
+    string Id,
     string Name,
-    string? Category,
+    string Category,
     double Lat,
     double Lon,
-    double? Rating,
-    int Reviews,
-    string? RatingImageUrl,
-    string? WebUrl,
+    int Articles,
+    string? WikipediaUrl,
+    string OsmUrl,
     string? City)
 {
     public static PopularPlaceResponse From(PopularPlace place) => new(
-        place.LocationId,
+        place.Id,
         place.Name,
         place.Category,
         place.Latitude,
         place.Longitude,
-        place.Rating,
-        place.Reviews,
-        place.RatingImageUrl,
-        place.WebUrl,
+        place.Articles,
+        place.WikipediaUrl,
+        place.OsmUrl,
         place.City);
 }

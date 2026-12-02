@@ -13,5 +13,7 @@ public class UnwalkedApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Unwalked", PostgisEnvironment.ApiConnectionString);
         builder.UseSetting("Jwt:SigningKey", SigningKey);
         builder.UseSetting("Serilog:MinimumLevel:Default", "Warning");
+        builder.UseSetting("Popular:OverpassUrls", "http://127.0.0.1:9/api/interpreter");
+        builder.UseSetting("Popular:WikidataUrl", "http://127.0.0.1:9/sparql");
     }
 }

@@ -2,6 +2,14 @@
 
 All notable changes to the API are listed here. The format follows Keep a Changelog and versions follow semantic versioning.
 
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- Places: `GET /places/popular` returns the best known sights within 2 km from Wikidata and OpenStreetMap. It answers `202` with a `Retry-After` header while the first search in an area runs, and `503` when Wikidata does not answer
+- Feedback: recommendation types `closest_place` and `popular_place`, and an optional `rating` on `POST /feedback`
+- `GET /feedback/stats` returns `opened`, `confirmed`, `rejected`, `confirmationRate` and `averageRating`
+
 ## [1.3.0] - 2026-11-29
 
 ### Added

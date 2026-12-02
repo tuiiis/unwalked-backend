@@ -25,7 +25,7 @@ public static class SwaggerSetup
             options.SwaggerDoc(DocumentName, new OpenApiInfo
             {
                 Title = "Places and sharing API",
-                Version = "1.3.0",
+                Version = "1.4.0",
                 Description = "Place catalogue queries, catalogue areas, achievement share links and anonymous recommendation feedback for the mobile app.",
                 Contact = new OpenApiContact { Name = "Tatsiana Halaburda", Url = new Uri("https://ehu.lt") },
                 License = new OpenApiLicense { Name = "MIT", Url = new Uri("https://opensource.org/licenses/MIT") },

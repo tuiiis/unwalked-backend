@@ -9,49 +9,47 @@ namespace Unwalked.UnitTests.Application;
 public class PopularPlaceServiceTests
 {
     [Test]
-    public async Task MostReviewedComeFirst()
+    public async Task BestKnownComeFirst()
     {
-        var service = new PopularPlaceService(new Fixed(true, [Place("quiet", 12, 5), Place("famous", 4812, 4.5), Place("known", 900, 4)]));
+        var service = new PopularPlaceService(new Fixed([Place("Quiet chapel", 3), Place("Royal Castle", 48), Place("City park", 12)]));
 
-        var places = await service.NearAsync(54.68, 25.28, CancellationToken.None);
+        var answer = await service.NearAsync(52.23, 21.01, CancellationToken.None);
 
-        Assert.That(places.Select(place => place.Name), Is.EqualTo(new[] { "famous", "known", "quiet" }));
+        Assert.That(answer.Places.Select(place => place.Name), Is.EqualTo(new[] { "Royal Castle", "City park", "Quiet chapel" }));
     }
 
     [Test]
-    public void UnavailableWithoutAKey()
+    public async Task KeepsAtMostThirty()
     {
-        var service = new PopularPlaceService(new Fixed(false, []));
+        var service = new PopularPlaceService(new Fixed(Enumerable.Range(1, 40).Select(i => Place($"Sight {i}", i)).ToList()));
 
-        Assert.ThrowsAsync<ServiceUnavailableException>(() => service.NearAsync(54.68, 25.28, CancellationToken.None));
+        var answer = await service.NearAsync(52.23, 21.01, CancellationToken.None);
+
+        Assert.That(answer.Places, Has.Count.EqualTo(PopularPlaceService.MaxPlaces));
     }
 
     [Test]
-    public void UnavailableWhenTripadvisorFails()
+    public void UnavailableWhenWikidataFails()
     {
-        var service = new PopularPlaceService(new Fixed(true, [], new HttpRequestException("refused", null, System.Net.HttpStatusCode.Forbidden)));
+        var service = new PopularPlaceService(new Fixed([], new HttpRequestException("busy", null, System.Net.HttpStatusCode.TooManyRequests)));
 
-        var error = Assert.ThrowsAsync<ServiceUnavailableException>(() => service.NearAsync(54.68, 25.28, CancellationToken.None));
-
-        Assert.That(error!.Message, Does.Contain("Forbidden"));
+        Assert.ThrowsAsync<ServiceUnavailableException>(() => service.NearAsync(52.23, 21.01, CancellationToken.None));
     }
 
     [Test]
     public void RejectsImpossibleCoordinates()
     {
-        var service = new PopularPlaceService(new Fixed(true, []));
+        var service = new PopularPlaceService(new Fixed([]));
 
-        Assert.ThrowsAsync<DomainValidationException>(() => service.NearAsync(120, 25.28, CancellationToken.None));
+        Assert.ThrowsAsync<DomainValidationException>(() => service.NearAsync(120, 21.01, CancellationToken.None));
     }
 
-    private static PopularPlace Place(string name, int reviews, double rating) =>
-        new(name, name, "attraction", 54.68, 25.28, rating, reviews, null, null, "Vilnius");
+    private static PopularPlace Place(string name, int articles) =>
+        new(name, name, "museum", 52.23, 21.01, articles, null, "https://www.openstreetmap.org/node/1", "Warszawa");
 
-    private sealed class Fixed(bool configured, IReadOnlyList<PopularPlace> places, Exception? failure = null) : IPopularPlaceSource
+    private sealed class Fixed(IReadOnlyList<PopularPlace> places, Exception? failure = null) : IPopularPlaceSource
     {
-        public bool IsConfigured => configured;
-
-        public Task<IReadOnlyList<PopularPlace>> NearAsync(GeoCoordinate centre, CancellationToken cancellationToken) =>
-            failure is null ? Task.FromResult(places) : Task.FromException<IReadOnlyList<PopularPlace>>(failure);
+        public Task<PopularAnswer> NearAsync(GeoCoordinate centre, TimeSpan wait, CancellationToken cancellationToken) =>
+            failure is null ? Task.FromResult(new PopularAnswer(true, places)) : Task.FromException<PopularAnswer>(failure);
     }
 }

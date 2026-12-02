@@ -47,8 +47,15 @@ public static class DependencyInjection
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Unwalked/0.2 (student diploma project)");
         });
 
-        services.Configure<TripAdvisorOptions>(configuration.GetSection(TripAdvisorOptions.SectionName));
-        services.AddHttpClient<IPopularPlaceSource, TripAdvisorPlaceSource>(client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(new PopularEndpoints(
+            OverpassEndpoints.Parse(configuration["Popular:OverpassUrls"] ?? configuration["Areas:OverpassUrls"] ?? OverpassEndpoints.Default),
+            new Uri(configuration["Popular:WikidataUrl"] ?? PopularEndpoints.DefaultWikidata)));
+        services.AddHttpClient<IPopularPlaceSource, OpenPopularPlaceSource>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(60);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Unwalked/0.2 (student diploma project)");
+        });
 
         return services
             .AddSingleton<IClock, SystemClock>()

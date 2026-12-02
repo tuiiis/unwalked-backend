@@ -145,7 +145,7 @@ public class PlacesApiTests : ApiTestBase
         places.Select(place => place!["externalId"]!.GetValue<string>()).ToList();
 
     [Test]
-    public async Task Popular_AnswersUnavailableWithoutATripadvisorKey()
+    public async Task Popular_AnswersUnavailableWhenTheOpenSourcesDoNotAnswer()
     {
         var response = await Client.GetAsync("/api/v1/places/popular?lat=54.68&lon=25.28");
 

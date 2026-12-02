@@ -6,27 +6,34 @@ namespace Unwalked.Application.Popular;
 
 public sealed class PopularPlaceService(IPopularPlaceSource source)
 {
-    public async Task<IReadOnlyList<PopularPlace>> NearAsync(double latitude, double longitude, CancellationToken cancellationToken)
+    public const int MaxPlaces = 30;
+    public static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
+
+    public async Task<PopularAnswer> NearAsync(double latitude, double longitude, CancellationToken cancellationToken)
     {
         var centre = GeoCoordinate.Create(latitude, longitude);
-        if (!source.IsConfigured)
-        {
-            throw new ServiceUnavailableException("Popular places are not set up on this server.");
-        }
-
-        IReadOnlyList<PopularPlace> found;
+        PopularAnswer answer;
         try
         {
-            found = await source.NearAsync(centre, cancellationToken);
+            answer = await source.NearAsync(centre, Wait, cancellationToken);
         }
-        catch (HttpRequestException exception)
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
         {
-            throw new ServiceUnavailableException($"Tripadvisor did not answer: {exception.StatusCode?.ToString() ?? exception.Message}.");
+            throw new ServiceUnavailableException("Wikidata did not answer. Try again in a minute.");
         }
 
-        return found
-            .OrderByDescending(place => place.Reviews)
-            .ThenByDescending(place => place.Rating ?? 0)
-            .ToList();
+        if (!answer.Ready)
+        {
+            return answer;
+        }
+
+        return answer with
+        {
+            Places = answer.Places
+                .OrderByDescending(place => place.Articles)
+                .ThenBy(place => place.Name, StringComparer.Ordinal)
+                .Take(MaxPlaces)
+                .ToList(),
+        };
     }
 }

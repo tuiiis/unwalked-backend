@@ -1,13 +1,14 @@
 namespace Unwalked.Application.Popular;
 
+public sealed record PopularAnswer(bool Ready, IReadOnlyList<PopularPlace> Places);
+
 public sealed record PopularPlace(
-    string LocationId,
+    string Id,
     string Name,
-    string? Category,
+    string Category,
     double Latitude,
     double Longitude,
-    double? Rating,
-    int Reviews,
-    string? RatingImageUrl,
-    string? WebUrl,
+    int Articles,
+    string? WikipediaUrl,
+    string OsmUrl,
     string? City);

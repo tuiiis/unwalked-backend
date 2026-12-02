@@ -5,7 +5,5 @@ namespace Unwalked.Application.Abstractions;
 
 public interface IPopularPlaceSource
 {
-    bool IsConfigured { get; }
-
-    Task<IReadOnlyList<PopularPlace>> NearAsync(GeoCoordinate centre, CancellationToken cancellationToken);
+    Task<PopularAnswer> NearAsync(GeoCoordinate centre, TimeSpan wait, CancellationToken cancellationToken);
 }

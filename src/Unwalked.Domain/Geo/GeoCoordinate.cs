@@ -7,6 +7,8 @@ namespace Unwalked.Domain.Geo;
 /// </summary>
 public readonly record struct GeoCoordinate
 {
+    private const double EarthRadiusMeters = 6_371_008.8;
+
     private GeoCoordinate(double latitude, double longitude)
     {
         Latitude = latitude;
@@ -33,5 +35,14 @@ public readonly record struct GeoCoordinate
         }
 
         return new GeoCoordinate(latitude, longitude);
+    }
+
+    public double DistanceMetersTo(GeoCoordinate other)
+    {
+        var dLat = double.DegreesToRadians(other.Latitude - Latitude);
+        var dLon = double.DegreesToRadians(other.Longitude - Longitude);
+        var a = Math.Pow(Math.Sin(dLat / 2), 2)
+            + Math.Cos(double.DegreesToRadians(Latitude)) * Math.Cos(double.DegreesToRadians(other.Latitude)) * Math.Pow(Math.Sin(dLon / 2), 2);
+        return 2 * EarthRadiusMeters * Math.Asin(Math.Sqrt(a));
     }
 }
