@@ -5,6 +5,7 @@ using NpgsqlTypes;
 using Unwalked.Application.Abstractions;
 using Unwalked.Domain.Geo;
 using Unwalked.Domain.Places;
+using Unwalked.Infrastructure.Persistence;
 
 namespace Unwalked.Infrastructure.Areas;
 
@@ -54,16 +55,8 @@ public sealed class AreaRepository(NpgsqlDataSource dataSource, GeometryFactory 
             regionId = (int)(await region.ExecuteScalarAsync(cancellationToken))!;
         }
 
-        var categories = new Dictionary<string, int>(StringComparer.Ordinal);
-        await using (var select = new NpgsqlCommand("SELECT code, id FROM category WHERE code = ANY(@codes)", connection, transaction))
-        {
-            select.Parameters.AddWithValue("codes", places.Select(place => place.Category).Distinct().ToArray());
-            await using var reader = await select.ExecuteReaderAsync(cancellationToken);
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                categories[reader.GetString(0)] = reader.GetInt32(1);
-            }
-        }
+        var codes = places.Select(place => place.Category).Distinct().ToArray();
+        var categories = await CategoryIds.LoadAsync(connection, codes, cancellationToken);
 
         await using (var writer = await connection.BeginBinaryImportAsync(
             "COPY place (external_id, name, confidence, location, h3_r11, region_id, primary_category_id) FROM STDIN (FORMAT BINARY)",

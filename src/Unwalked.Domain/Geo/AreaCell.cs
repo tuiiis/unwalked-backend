@@ -39,7 +39,7 @@ public static class AreaCell
     /// The area cell that contains the point.
     /// </summary>
     public static H3Index ForCoordinate(GeoCoordinate coordinate) =>
-        H3Index.FromLatLng(LatLng.FromCoordinate(new Coordinate(coordinate.Longitude, coordinate.Latitude)), Resolution);
+        H3Cell.IndexFor(coordinate, Resolution);
 
     /// <summary>
     /// Region code under which an area is stored, for example area-851f1d4bfffffff.

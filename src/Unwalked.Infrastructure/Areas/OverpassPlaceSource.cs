@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using H3;
@@ -62,12 +63,12 @@ public sealed class OverpassPlaceSource(HttpClient http, GeometryFactory geometr
     /// </summary>
     public static TimeSpan[] Backoff { get; set; } = [TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(45), TimeSpan.FromSeconds(90)];
 
-    private static readonly HashSet<System.Net.HttpStatusCode> Busy =
+    private static readonly HashSet<HttpStatusCode> Busy =
     [
-        System.Net.HttpStatusCode.TooManyRequests,
-        System.Net.HttpStatusCode.BadGateway,
-        System.Net.HttpStatusCode.ServiceUnavailable,
-        System.Net.HttpStatusCode.GatewayTimeout,
+        HttpStatusCode.TooManyRequests,
+        HttpStatusCode.BadGateway,
+        HttpStatusCode.ServiceUnavailable,
+        HttpStatusCode.GatewayTimeout,
     ];
 
     /// <summary>
@@ -76,34 +77,13 @@ public sealed class OverpassPlaceSource(HttpClient http, GeometryFactory geometr
     public static IReadOnlyList<AreaPlace> Parse(JsonDocument answer, Polygon outline)
     {
         var places = new List<AreaPlace>();
-        foreach (var element in answer.RootElement.GetProperty("elements").EnumerateArray())
+        foreach (var element in OsmElement.ReadNamed(answer))
         {
-            if (!element.TryGetProperty("tags", out var tagsElement))
+            var point = outline.Factory.CreatePoint(new Coordinate(element.Longitude, element.Latitude));
+            if (OsmCategories.For(element.Tags) is { } category && outline.Contains(point))
             {
-                continue;
+                places.Add(new AreaPlace($"osm:{element.Type}/{element.Id}", Place.ClipName(element.Name), category, element.Latitude, element.Longitude));
             }
-
-            var tags = tagsElement.EnumerateObject().ToDictionary(property => property.Name, property => property.Value.GetString() ?? string.Empty);
-            if (!tags.TryGetValue("name", out var name) || string.IsNullOrWhiteSpace(name))
-            {
-                continue;
-            }
-
-            var category = OsmCategories.For(tags);
-            var position = element.TryGetProperty("center", out var center) ? center : element;
-            if (category is null || !position.TryGetProperty("lat", out var lat) || !position.TryGetProperty("lon", out var lon))
-            {
-                continue;
-            }
-
-            if (!outline.Contains(outline.Factory.CreatePoint(new Coordinate(lon.GetDouble(), lat.GetDouble()))))
-            {
-                continue;
-            }
-
-            var id = $"osm:{element.GetProperty("type").GetString()}/{element.GetProperty("id").GetInt64()}";
-            var trimmed = name.Trim();
-            places.Add(new AreaPlace(id, trimmed.Length > Place.MaxNameLength ? trimmed[..Place.MaxNameLength] : trimmed, category, lat.GetDouble(), lon.GetDouble()));
         }
 
         return places;

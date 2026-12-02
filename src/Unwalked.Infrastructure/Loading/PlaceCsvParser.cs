@@ -110,7 +110,7 @@ public sealed class PlaceCsvParser
 
             return new PlaceImportRecord(
                 externalId,
-                name.Length > Place.MaxNameLength ? name[..Place.MaxNameLength] : name,
+                Place.ClipName(name),
                 primary,
                 alternates,
                 Math.Round(Math.Clamp(confidence, 0m, 1m), 3),

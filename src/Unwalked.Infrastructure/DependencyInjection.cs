@@ -42,27 +42,17 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddSingleton(OverpassEndpoints.Parse(configuration["Areas:OverpassUrls"] ?? OverpassEndpoints.Default));
-        services.AddHttpClient<IAreaPlaceSource, OverpassPlaceSource>(client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(95);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Unwalked/0.2 (student diploma project)");
-        });
+        services.AddHttpClient<IAreaPlaceSource, OverpassPlaceSource>(client => Identify(client, TimeSpan.FromSeconds(95)));
 
-        services.AddSingleton(TimeProvider.System);
         services.AddSingleton(new PopularEndpoints(
             OverpassEndpoints.Parse(configuration["Popular:OverpassUrls"] ?? configuration["Areas:OverpassUrls"] ?? OverpassEndpoints.Default),
             new Uri(configuration["Popular:WikidataUrl"] ?? PopularEndpoints.DefaultWikidata)));
-        services.AddHttpClient<IPopularPlaceSource, OpenPopularPlaceSource>(client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(60);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Unwalked/0.2 (student diploma project)");
-        });
+        services.AddHttpClient<IPopularPlaceSource, OpenPopularPlaceSource>(client => Identify(client, TimeSpan.FromSeconds(60)));
 
         services.AddHttpClient<IWalkingRouteSource, OsrmRouteSource>(client =>
         {
             client.BaseAddress = new Uri(configuration["Routing:OsrmUrl"] ?? OsrmRouteSource.DefaultUrl);
-            client.Timeout = TimeSpan.FromSeconds(15);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Unwalked/0.2 (student diploma project)");
+            Identify(client, TimeSpan.FromSeconds(15));
         }).RemoveAllLoggers();
 
         return services
@@ -77,5 +67,11 @@ public static class DependencyInjection
             .AddScoped<IUserRepository, UserRepository>()
             .AddScoped<IShareRepository, ShareRepository>()
             .AddScoped<IFeedbackRepository, FeedbackRepository>();
+    }
+
+    private static void Identify(HttpClient client, TimeSpan timeout)
+    {
+        client.Timeout = timeout;
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Unwalked/0.2 (student diploma project)");
     }
 }

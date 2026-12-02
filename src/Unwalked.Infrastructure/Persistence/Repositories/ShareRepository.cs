@@ -10,20 +10,8 @@ namespace Unwalked.Infrastructure.Persistence.Repositories;
 /// </summary>
 public sealed class ShareRepository(UnwalkedDbContext db) : IShareRepository
 {
-    public async Task<bool> TryAddAsync(AchievementShare share, CancellationToken cancellationToken)
-    {
-        db.Shares.Add(share);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
-        }
-        catch (DbUpdateException exception) when (PostgresErrors.IsForeignKeyViolation(exception))
-        {
-            db.Entry(share).State = EntityState.Detached;
-            return false;
-        }
-    }
+    public Task<bool> TryAddAsync(AchievementShare share, CancellationToken cancellationToken) =>
+        db.TryAddAsync(share, PostgresErrors.IsForeignKeyViolation, cancellationToken);
 
     public Task<AchievementShare?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.Shares.AsNoTracking().SingleOrDefaultAsync(share => share.Id == id, cancellationToken);

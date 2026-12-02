@@ -24,15 +24,10 @@ public sealed class WalkingRouteService(IWalkingRouteSource source)
             throw new DomainValidationException(Field, "Waypoints must be at most 100 km apart in total.");
         }
 
-        WalkingRoute? route;
-        try
-        {
-            route = await source.FindAsync(waypoints, cancellationToken);
-        }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
-        {
-            throw new ServiceUnavailableException("The routing server did not answer. Try again in a minute.");
-        }
+        var route = await Upstream.CallAsync(
+            () => source.FindAsync(waypoints, cancellationToken),
+            "The routing server did not answer. Try again in a minute.",
+            cancellationToken);
 
         return route ?? throw new NotFoundException("Walking route", "through these waypoints");
     }

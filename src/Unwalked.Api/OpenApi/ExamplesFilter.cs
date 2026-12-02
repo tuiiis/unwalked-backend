@@ -10,6 +10,7 @@ internal sealed class ExamplesFilter : IOperationFilter
 {
     private const string Json = "application/json";
     private const string ProblemJson = "application/problem+json";
+    private const string TracePrefix = "0HNQ6B3DSL1";
 
     private const string ServerError = """
         {"type":"https://tools.ietf.org/html/rfc9110#section-15.6.1","title":"An unexpected error occurred.","status":500,"traceId":"0HNQ6B3DSL1FA:00000001"}
@@ -22,6 +23,10 @@ internal sealed class ExamplesFilter : IOperationFilter
     private const string Places = """
         [{"id":8382,"externalId":"9c022ea4-de07-496f-86bc-222ef8873252","name":"Cat Cafe","category":"cafe","confidence":0.997,"lat":54.68656777,"lon":25.28320642,"h3Cell":"8b1f4030c6e0fff"},
          {"id":7794,"externalId":"80a2b819-d5b8-4745-afae-b59d2232ac52","name":"Vero Cafe","category":"cafe","confidence":0.989,"lat":54.68815471,"lon":25.27488586,"h3Cell":"8b1f4030c786fff"}]
+        """;
+
+    private const string Token = """
+        {"accessToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NTUxNzU2ZS02YmRjLTRiNmUtOGE0YS00YjBmM2U2YzJhMTEifQ.signature","tokenType":"Bearer","expiresAt":"2026-12-21T23:10:29+00:00"}
         """;
 
     private const string Share = """
@@ -37,18 +42,18 @@ internal sealed class ExamplesFilter : IOperationFilter
                 ["201"] = [new("created", "Account created", """{"userId":"5551756e-6bdc-4b6e-8a4a-4b0f3e6c2a11"}""")],
                 ["400"] =
                 [
-                    new("invalidEmail", "The email is not an address", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"email":["Email address is not valid."]},"traceId":"0HNQ6B3DSL1ET:00000001"}"""),
-                    new("shortPassword", "The password is shorter than 10 characters", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"password":["Password must be 10-128 characters long."]},"traceId":"0HNQ6B3DSL1EU:00000001"}"""),
+                    new("invalidEmail", "The email is not an address", Invalid("email", "Email address is not valid.", "ET:00000001")),
+                    new("shortPassword", "The password is shorter than 10 characters", Invalid("password", "Password must be 10-128 characters long.", "EU:00000001")),
                 ],
-                ["409"] = [new("emailTaken", "The email is already registered", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflict.","status":409,"detail":"An account with this email already exists.","traceId":"0HNQ6B3DSL1F7:00000001"}""")],
+                ["409"] = [new("emailTaken", "The email is already registered", Conflict("An account with this email already exists.", "F7:00000001"))],
             }),
         ["login"] = new(
             Requests: [new("valid", "Test account from the seed data", """{"email":"ona@example.test","password":"Unwalked-test-1"}""")],
             Responses: new()
             {
-                ["200"] = [new("token", "Token valid for 30 days", """{"accessToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NTUxNzU2ZS02YmRjLTRiNmUtOGE0YS00YjBmM2U2YzJhMTEifQ.signature","tokenType":"Bearer","expiresAt":"2026-12-21T23:10:29+00:00"}""")],
-                ["400"] = [new("missingPassword", "The password field is absent", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"Password":["The Password field is required."]},"traceId":"0HNQ6B3DSL1EV:00000001"}""")],
-                ["401"] = [new("wrongCredentials", "Wrong email or wrong password", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.2","title":"Authentication failed.","status":401,"detail":"Email or password is incorrect.","traceId":"0HNQ6B3DSL1EQ:00000001"}""")],
+                ["200"] = [new("token", "Token valid for 30 days", Token)],
+                ["400"] = [new("missingPassword", "The password field is absent", Invalid("Password", "The Password field is required.", "EV:00000001"))],
+                ["401"] = [new("wrongCredentials", "Wrong email or wrong password", Unauthorized("Email or password is incorrect.", "EQ:00000001"))],
             }),
         ["findPlacesNear"] = new(
             Requests: [],
@@ -62,23 +67,23 @@ internal sealed class ExamplesFilter : IOperationFilter
                         """),
                     new("empty", "Nothing in the radius", "[]"),
                 ],
-                ["400"] = [new("latitudeOutOfRange", "Latitude above 90", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"lat":["Latitude must be between -90 and 90."]},"traceId":"0HNQ6B3DSL1EP:00000001"}""")],
+                ["400"] = [new("latitudeOutOfRange", "Latitude above 90", Invalid("lat", "Latitude must be between -90 and 90.", "EP:00000001"))],
             }),
         ["findPlacesInBoundingBox"] = new(
             Requests: [],
             Responses: new()
             {
                 ["200"] = [new("cafes", "Cafes in the old town, category=cafe&limit=2", Places)],
-                ["400"] = [new("boxTooLarge", "A one by one degree box", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"bbox":["The bounding box must not exceed 0.25 square degrees."]},"traceId":"0HNQ6B3DSL1F9:00000001"}""")],
+                ["400"] = [new("boxTooLarge", "A one by one degree box", Invalid("bbox", "The bounding box must not exceed 0.25 square degrees.", "F9:00000001"))],
             }),
         ["findWalkingRoute"] = new(
             Requests: [new("twoPoints", "Cathedral Square to Gediminas Tower", """{"waypoints":[{"lat":54.6858,"lon":25.2877},{"lat":54.6867,"lon":25.2906}]}""")],
             Responses: new()
             {
                 ["200"] = [new("found", "First points of a short walk", """{"distanceMeters":787.2,"path":[{"lat":54.686177,"lon":25.287702},{"lat":54.686177,"lon":25.287875},{"lat":54.686735,"lon":25.287838}]}""")],
-                ["400"] = [new("tooFar", "Points more than 100 km apart", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"waypoints":["Waypoints must be at most 100 km apart in total."]},"traceId":"0HNQ6B3DSL1FD:00000001"}""")],
-                ["404"] = [new("notConnected", "The points cannot be connected on foot", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Resource not found.","status":404,"detail":"Walking route 'through these waypoints' was not found.","traceId":"0HNQ6B3DSL1FE:00000001"}""")],
-                ["503"] = [new("unavailable", "The routing server is down", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.6.4","title":"Service unavailable.","status":503,"detail":"The routing server did not answer. Try again in a minute.","traceId":"0HNQ6B3DSL1FF:00000001"}""")],
+                ["400"] = [new("tooFar", "Points more than 100 km apart", Invalid("waypoints", "Waypoints must be at most 100 km apart in total.", "FD:00000001"))],
+                ["404"] = [new("notConnected", "The points cannot be connected on foot", NotFound("Walking route 'through these waypoints' was not found.", "FE:00000001"))],
+                ["503"] = [new("unavailable", "The routing server is down", Unavailable("The routing server did not answer. Try again in a minute.", "FF:00000001"))],
             }),
         ["findPlacesByCells"] = new(
             Requests:
@@ -95,7 +100,7 @@ internal sealed class ExamplesFilter : IOperationFilter
                          {"id":8253,"externalId":"350917ff-dbcf-46dc-a0d4-1a9b41a1199a","name":"Triumph Lingerie Partner - UAB MEKTA, SC Akropolis","category":"lingerie_store","confidence":0.850,"lat":54.687243,"lon":25.27966,"h3Cell":"8b1f4030c610fff"}]
                         """),
                 ],
-                ["400"] = [new("invalidCell", "A string that is not an H3 index", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"cells":["'abc' is not an H3 cell."]},"traceId":"0HNQ6B3DSL1FC:00000001"}""")],
+                ["400"] = [new("invalidCell", "A string that is not an H3 index", Invalid("cells", "'abc' is not an H3 cell.", "FC:00000001"))],
             }),
         ["getArea"] = new(
             Requests: [],
@@ -107,7 +112,7 @@ internal sealed class ExamplesFilter : IOperationFilter
                     new("loading", "Kaunas while it loads", """{"cell":"851f40d3fffffff","status":"Loading"}"""),
                     new("missing", "Riga, never requested", """{"cell":"851f6077fffffff","status":"Missing"}"""),
                 ],
-                ["400"] = [new("wrongResolution", "A resolution 11 cell", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"cell":["An area is an H3 cell of resolution 5."]},"traceId":"0HNQ6B3DSL1FG:00000001"}""")],
+                ["400"] = [new("wrongResolution", "A resolution 11 cell", Invalid("cell", "An area is an H3 cell of resolution 5.", "FG:00000001"))],
             }),
         ["ensureArea"] = new(
             Requests: [],
@@ -115,7 +120,7 @@ internal sealed class ExamplesFilter : IOperationFilter
             {
                 ["200"] = [new("preloaded", "Vilnius, covered by a preloaded region", """{"cell":"851f4033fffffff","status":"Ready","region":"vilnius"}""")],
                 ["202"] = [new("started", "Kaunas, loading started", """{"cell":"851f40d3fffffff","status":"Loading"}""")],
-                ["429"] = [new("failedRecently", "The last load failed less than 10 minutes ago", """{"type":"https://tools.ietf.org/html/rfc6585#section-4","title":"Too many requests.","status":429,"detail":"Loading this area failed a moment ago. Try again later.","traceId":"0HNQ6B3DSL1FH:00000001"}""")],
+                ["429"] = [new("failedRecently", "The last load failed less than 10 minutes ago", TooManyRequests("Loading this area failed a moment ago. Try again later.", "FH:00000001"))],
             }),
         ["submitFeedback"] = new(
             Requests:
@@ -128,7 +133,7 @@ internal sealed class ExamplesFilter : IOperationFilter
             ],
             Responses: new()
             {
-                ["400"] = [new("unknownType", "A recommendation type that does not exist", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"recommendationType":["'teleport' is not one of: nearby_new_place, along_habitual_route, unvisited_cell, walking_route, closest_place, popular_place."]},"traceId":"0HNQ6B3DSL1F6:00000001"}""")],
+                ["400"] = [new("unknownType", "A recommendation type that does not exist", Invalid("recommendationType", "'teleport' is not one of: nearby_new_place, along_habitual_route, unvisited_cell, walking_route, closest_place, popular_place.", "F6:00000001"))],
             }),
         ["getFeedbackStats"] = new(
             Requests: [],
@@ -150,18 +155,18 @@ internal sealed class ExamplesFilter : IOperationFilter
                           {"measure":"distance","level":"high","accepted":5,"dismissed":1,"visited":3,"acceptanceRate":0.8333,"visitRate":0.6}]}
                         """),
                 ],
-                ["400"] = [new("rangeTooLong", "More than 366 days", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"to":["The range must not exceed 366 days."]},"traceId":"0HNQ6B3DSL1FD:00000001"}""")],
+                ["400"] = [new("rangeTooLong", "More than 366 days", Invalid("to", "The range must not exceed 366 days.", "FD:00000001"))],
             }),
         ["createShare"] = new(
             Requests: [new("png", "A 1x1 PNG, base64", """{"achievementName":"10 new streets in November","achievedOn":"2026-11-21","image":{"contentType":"image/png","data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC"}}""")],
             Responses: new()
             {
                 ["201"] = [new("created", "The Location header points at the share", Share)],
-                ["400"] = [new("contentMismatch", "The bytes are not the declared PNG", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"image.contentType":["Image must be a PNG, JPEG or WebP file matching its declared content type."]},"traceId":"0HNQ6B3DSL1FE:00000001"}""")],
+                ["400"] = [new("contentMismatch", "The bytes are not the declared PNG", Invalid("image.contentType", "Image must be a PNG, JPEG or WebP file matching its declared content type.", "FE:00000001"))],
                 ["401"] =
                 [
                     new("noToken", "No Authorization header", MissingToken),
-                    new("deletedAccount", "The token belongs to an account deleted since it was issued", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.2","title":"Authentication failed.","status":401,"detail":"The account behind this token has been deleted.","traceId":"0HNQ6B3DSL1FG:00000001"}"""),
+                    new("deletedAccount", "The token belongs to an account deleted since it was issued", Unauthorized("The account behind this token has been deleted.", "FG:00000001")),
                 ],
             }),
         ["getShare"] = new(
@@ -169,20 +174,20 @@ internal sealed class ExamplesFilter : IOperationFilter
             Responses: new()
             {
                 ["200"] = [new("found", "A public share", Share)],
-                ["404"] = [new("unknown", "No share with this id", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Resource not found.","status":404,"detail":"Share '00000000-0000-0000-0000-000000000001' was not found.","traceId":"0HNQ6B3DSL1F8:00000001"}""")],
+                ["404"] = [new("unknown", "No share with this id", NotFound("Share '00000000-0000-0000-0000-000000000001' was not found.", "F8:00000001"))],
             }),
         ["getShareImage"] = new(
             Requests: [],
             Responses: new()
             {
-                ["404"] = [new("unknown", "No share with this id", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Resource not found.","status":404,"detail":"Share '00000000-0000-0000-0000-000000000001' was not found.","traceId":"0HNQ6B3DSL1F8:00000001"}""")],
+                ["404"] = [new("unknown", "No share with this id", NotFound("Share '00000000-0000-0000-0000-000000000001' was not found.", "F8:00000001"))],
             }),
         ["deleteShare"] = new(
             Requests: [],
             Responses: new()
             {
                 ["401"] = [new("noToken", "No Authorization header", MissingToken)],
-                ["404"] = [new("notOwned", "The share belongs to someone else or does not exist", """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Resource not found.","status":404,"detail":"Share '185affbe-18ad-4510-a624-8945c4c100ff' was not found.","traceId":"0HNQ6B3DSL1FF:00000001"}""")],
+                ["404"] = [new("notOwned", "The share belongs to someone else or does not exist", NotFound("Share '185affbe-18ad-4510-a624-8945c4c100ff' was not found.", "FF:00000001"))],
             }),
         ["deleteAccount"] = new(
             Requests: [],
@@ -217,6 +222,27 @@ internal sealed class ExamplesFilter : IOperationFilter
             Attach(serverMedia, [new("unexpected", "An unhandled failure, quote the traceId", ServerError)]);
         }
     }
+
+    private static string Invalid(string field, string message, string trace) =>
+        $$"""{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"{{field}}":["{{message}}"]},"traceId":"{{TracePrefix}}{{trace}}"}""";
+
+    private static string Unauthorized(string detail, string trace) =>
+        Problem("rfc9110#section-15.5.2", "Authentication failed.", 401, detail, trace);
+
+    private static string NotFound(string detail, string trace) =>
+        Problem("rfc9110#section-15.5.5", "Resource not found.", 404, detail, trace);
+
+    private static string Conflict(string detail, string trace) =>
+        Problem("rfc9110#section-15.5.10", "Conflict.", 409, detail, trace);
+
+    private static string TooManyRequests(string detail, string trace) =>
+        Problem("rfc6585#section-4", "Too many requests.", 429, detail, trace);
+
+    private static string Unavailable(string detail, string trace) =>
+        Problem("rfc9110#section-15.6.4", "Service unavailable.", 503, detail, trace);
+
+    private static string Problem(string section, string title, int status, string detail, string trace) =>
+        $$"""{"type":"https://tools.ietf.org/html/{{section}}","title":"{{title}}","status":{{status}},"detail":"{{detail}}","traceId":"{{TracePrefix}}{{trace}}"}""";
 
     private static void Attach(OpenApiMediaType media, IReadOnlyList<Sample> samples)
     {

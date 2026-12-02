@@ -9,51 +9,35 @@ namespace Unwalked.Infrastructure.Persistence.Repositories;
 /// </summary>
 public sealed class FeedbackRepository(UnwalkedDbContext db) : IFeedbackRepository
 {
-    public async Task<bool> AddIfNewAsync(RecommendationFeedback feedback, CancellationToken cancellationToken)
-    {
-        db.Feedback.Add(feedback);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
-        }
-        catch (DbUpdateException exception) when (PostgresErrors.IsUniqueViolation(exception))
-        {
-            db.Entry(feedback).State = EntityState.Detached;
-            return false;
-        }
-    }
+    public Task<bool> AddIfNewAsync(RecommendationFeedback feedback, CancellationToken cancellationToken) =>
+        db.TryAddAsync(feedback, PostgresErrors.IsUniqueViolation, cancellationToken);
 
     public async Task<IReadOnlyList<FeedbackCount>> CountAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
-        await db.Feedback
-            .Where(feedback => feedback.ReceivedOn >= from && feedback.ReceivedOn <= to)
+        await InRange(from, to)
             .GroupBy(feedback => new { feedback.RecommendationType, feedback.Action, feedback.Rating })
             .Select(group => new FeedbackCount(group.Key.RecommendationType, group.Key.Action, group.LongCount(), group.Key.Rating))
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<NoveltyCount>> CountByNoveltyAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        var inRange = db.Feedback.Where(feedback => feedback.ReceivedOn >= from && feedback.ReceivedOn <= to);
-        var distance = await inRange
-            .Where(feedback => feedback.NoveltyDistance != null)
-            .GroupBy(feedback => new { Level = feedback.NoveltyDistance!.Value, feedback.Action })
-            .Select(group => new NoveltyCount(NoveltyMeasure.Distance, group.Key.Level, group.Key.Action, group.LongCount()))
+        var groups = await InRange(from, to)
+            .GroupBy(feedback => new { feedback.NoveltyDistance, feedback.NoveltyArea, feedback.NoveltyRecency, feedback.NoveltyCategory, feedback.Action })
+            .Select(group => new { group.Key, Count = group.LongCount() })
             .ToListAsync(cancellationToken);
-        var area = await inRange
-            .Where(feedback => feedback.NoveltyArea != null)
-            .GroupBy(feedback => new { Level = feedback.NoveltyArea!.Value, feedback.Action })
-            .Select(group => new NoveltyCount(NoveltyMeasure.Area, group.Key.Level, group.Key.Action, group.LongCount()))
-            .ToListAsync(cancellationToken);
-        var recency = await inRange
-            .Where(feedback => feedback.NoveltyRecency != null)
-            .GroupBy(feedback => new { Level = feedback.NoveltyRecency!.Value, feedback.Action })
-            .Select(group => new NoveltyCount(NoveltyMeasure.Recency, group.Key.Level, group.Key.Action, group.LongCount()))
-            .ToListAsync(cancellationToken);
-        var category = await inRange
-            .Where(feedback => feedback.NoveltyCategory != null)
-            .GroupBy(feedback => new { Level = feedback.NoveltyCategory!.Value, feedback.Action })
-            .Select(group => new NoveltyCount(NoveltyMeasure.Category, group.Key.Level, group.Key.Action, group.LongCount()))
-            .ToListAsync(cancellationToken);
-        return [.. distance, .. area, .. recency, .. category];
+
+        return groups
+            .SelectMany(group => new (NoveltyMeasure Measure, NoveltyLevel? Level)[]
+            {
+                (NoveltyMeasure.Distance, group.Key.NoveltyDistance),
+                (NoveltyMeasure.Area, group.Key.NoveltyArea),
+                (NoveltyMeasure.Recency, group.Key.NoveltyRecency),
+                (NoveltyMeasure.Category, group.Key.NoveltyCategory),
+            }, (group, novelty) => (novelty.Measure, novelty.Level, group.Key.Action, group.Count))
+            .Where(count => count.Level.HasValue)
+            .Select(count => new NoveltyCount(count.Measure, count.Level!.Value, count.Action, count.Count))
+            .ToList();
     }
+
+    private IQueryable<RecommendationFeedback> InRange(DateOnly from, DateOnly to) =>
+        db.Feedback.Where(feedback => feedback.ReceivedOn >= from && feedback.ReceivedOn <= to);
 }

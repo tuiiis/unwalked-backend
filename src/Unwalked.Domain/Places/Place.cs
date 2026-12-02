@@ -47,4 +47,6 @@ public sealed class Place
     /// Additional categories that also match the place in searches.
     /// </summary>
     public List<PlaceAlternateCategory> AlternateCategories { get; set; } = [];
+
+    public static string ClipName(string name) => name.Length > MaxNameLength ? name[..MaxNameLength] : name;
 }

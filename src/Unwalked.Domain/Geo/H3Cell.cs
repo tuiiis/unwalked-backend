@@ -23,11 +23,10 @@ public static class H3Cell
     /// <summary>
     /// Returns the resolution 11 cell that contains the point.
     /// </summary>
-    public static long ForCoordinate(GeoCoordinate coordinate)
-    {
-        var latLng = LatLng.FromCoordinate(new Coordinate(coordinate.Longitude, coordinate.Latitude));
-        return (long)(ulong)H3Index.FromLatLng(latLng, PlaceResolution);
-    }
+    public static long ForCoordinate(GeoCoordinate coordinate) => (long)(ulong)IndexFor(coordinate, PlaceResolution);
+
+    public static H3Index IndexFor(GeoCoordinate coordinate, int resolution) =>
+        H3Index.FromLatLng(LatLng.FromCoordinate(new Coordinate(coordinate.Longitude, coordinate.Latitude)), resolution);
 
     /// <summary>
     /// Formats a cell as the usual 15 character hex string.
@@ -39,22 +38,19 @@ public static class H3Cell
     /// </summary>
     public static H3Index Parse(string text)
     {
-        H3Index index;
         try
         {
-            index = new H3Index(text.Trim());
+            var index = new H3Index(text.Trim());
+            if (index.IsValidCell)
+            {
+                return index;
+            }
         }
         catch (Exception exception) when (exception is FormatException or OverflowException or ArgumentException)
         {
-            throw new DomainValidationException("cells", $"'{text}' is not an H3 cell.");
         }
 
-        if (!index.IsValidCell)
-        {
-            throw new DomainValidationException("cells", $"'{text}' is not an H3 cell.");
-        }
-
-        return index;
+        throw new DomainValidationException("cells", $"'{text}' is not an H3 cell.");
     }
 
     /// <summary>

@@ -46,7 +46,7 @@ public sealed class ShareService(IShareRepository shares, IClock clock)
             throw new AuthenticationFailedException("The account behind this token has been deleted.");
         }
 
-        return ToDetails(share);
+        return new ShareDetails(share.Id, share.AchievementName, share.AchievedOn, share.ImageContentType, share.CreatedAt);
     }
 
     /// <summary>
@@ -60,7 +60,7 @@ public sealed class ShareService(IShareRepository shares, IClock clock)
     /// </summary>
     public async Task<ShareImage> GetImageAsync(Guid id, CancellationToken cancellationToken)
     {
-        var share = await FindExistingAsync(id, cancellationToken);
+        var share = await shares.FindAsync(id, cancellationToken) ?? throw new NotFoundException(ShareResource, id);
         return ShareImage.Create(share.ImageContentType, share.Image);
     }
 
@@ -74,10 +74,4 @@ public sealed class ShareService(IShareRepository shares, IClock clock)
             throw new NotFoundException(ShareResource, id);
         }
     }
-
-    private async Task<AchievementShare> FindExistingAsync(Guid id, CancellationToken cancellationToken) =>
-        await shares.FindAsync(id, cancellationToken) ?? throw new NotFoundException(ShareResource, id);
-
-    private static ShareDetails ToDetails(AchievementShare share) =>
-        new(share.Id, share.AchievementName, share.AchievedOn, share.ImageContentType, share.CreatedAt);
 }

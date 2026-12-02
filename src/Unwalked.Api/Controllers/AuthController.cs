@@ -14,8 +14,6 @@ namespace Unwalked.Api.Controllers;
 [Produces("application/json")]
 public sealed class AuthController(AuthService auth) : ControllerBase
 {
-    private const string BearerTokenType = "Bearer";
-
     [HttpPost("register")]
     [SwaggerOperation(OperationId = "register", Summary = "Creates an account used only for sharing achievements.", Description = "The email is trimmed and lower-cased. The password must be 10-128 characters. Registering an existing email answers 409.")]
     [ProducesResponseType<RegisterResponse>(StatusCodes.Status201Created)]
@@ -32,9 +30,6 @@ public sealed class AuthController(AuthService auth) : ControllerBase
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
-    public async Task<LoginResponse> Login(LoginRequest request, CancellationToken cancellationToken)
-    {
-        var token = await auth.LoginAsync(request.Email, request.Password, cancellationToken);
-        return new LoginResponse(token.Token, BearerTokenType, token.ExpiresAt);
-    }
+    public async Task<LoginResponse> Login(LoginRequest request, CancellationToken cancellationToken) =>
+        LoginResponse.From(await auth.LoginAsync(request.Email, request.Password, cancellationToken));
 }

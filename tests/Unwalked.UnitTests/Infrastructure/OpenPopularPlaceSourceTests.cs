@@ -3,9 +3,11 @@ using System.Net;
 using H3;
 using H3.Model;
 using NetTopologySuite.Geometries;
+using Unwalked.Application.Abstractions;
 using Unwalked.Domain.Geo;
 using Unwalked.Infrastructure.Areas;
 using Unwalked.Infrastructure.Popular;
+using Unwalked.Infrastructure.Time;
 
 namespace Unwalked.UnitTests.Infrastructure;
 
@@ -123,7 +125,7 @@ public class OpenPopularPlaceSourceTests
         var source = new OpenPopularPlaceSource(
             new HttpClient(new Slow(gate.Task, Answer)),
             new PopularEndpoints(OverpassEndpoints.Parse("http://overpass.test/api"), new Uri("http://wikidata.test/sparql")),
-            TimeProvider.System);
+            new SystemClock());
 
         var first = await source.NearAsync(Centre, TimeSpan.FromMilliseconds(50), CancellationToken.None);
         gate.SetResult();
@@ -142,10 +144,10 @@ public class OpenPopularPlaceSourceTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(OpenPopularPlaceSource.Around(Centre), Does.Contain("Point(21.0122 52.235)").And.Contain("wikibase:radius \"3.7\"").And.Contain("wd:Q23413"));
-            Assert.That(OpenPopularPlaceSource.City(Centre), Does.Contain("wikibase:radius \"15\"").And.Contain("wd:Q515"));
+            Assert.That(Wikidata.SightsQuery(Centre, OpenPopularPlaceSource.SearchRadiusMetres), Does.Contain("Point(21.0122 52.235)").And.Contain("wikibase:radius \"3.7\"").And.Contain("wd:Q23413"));
+            Assert.That(Wikidata.CityQuery(Centre), Does.Contain("wikibase:radius \"15\"").And.Contain("wd:Q515"));
             Assert.That(OpenPopularPlaceSource.Query(Centre), Does.Contain("around:3700,52.235,21.0122"));
-            Assert.That(OpenPopularPlaceSource.Sparql(["Q1", "Q2"]), Does.Contain("VALUES ?item { wd:Q1 wd:Q2 }"));
+            Assert.That(Wikidata.FameQuery(["Q1", "Q2"]), Does.Contain("VALUES ?item { wd:Q1 wd:Q2 }"));
         });
     }
 
@@ -196,7 +198,7 @@ public class OpenPopularPlaceSourceTests
             var source = new OpenPopularPlaceSource(
                 new HttpClient(new Hanging("stuck.test", Answer)),
                 new PopularEndpoints(OverpassEndpoints.Parse("http://stuck.test/api,http://overpass.test/api"), new Uri("http://wikidata.test/sparql")),
-                TimeProvider.System);
+                new SystemClock());
 
             var answer = await source.NearAsync(Centre, Wait, CancellationToken.None);
 
@@ -224,14 +226,14 @@ public class OpenPopularPlaceSourceTests
     private static string Sent(HttpRequestMessage request) =>
         Uri.UnescapeDataString(request.Content!.ReadAsStringAsync().Result.Replace('+', ' '));
 
-    private static OpenPopularPlaceSource Source(List<Uri> asked, Func<HttpRequestMessage, string?> answer, TimeProvider? clock = null) =>
-        new(new HttpClient(new Scripted(asked, answer)), new PopularEndpoints(OverpassEndpoints.Parse("http://overpass.test/api"), new Uri("http://wikidata.test/sparql")), clock ?? TimeProvider.System);
+    private static OpenPopularPlaceSource Source(List<Uri> asked, Func<HttpRequestMessage, string?> answer, IClock? clock = null) =>
+        new(new HttpClient(new Scripted(asked, answer)), new PopularEndpoints(OverpassEndpoints.Parse("http://overpass.test/api"), new Uri("http://wikidata.test/sparql")), clock ?? new SystemClock());
 
-    private sealed class Clock : TimeProvider
+    private sealed class Clock : IClock
     {
         public DateTimeOffset Now { get; set; } = new(2026, 12, 2, 10, 0, 0, TimeSpan.Zero);
 
-        public override DateTimeOffset GetUtcNow() => Now;
+        public DateTimeOffset UtcNow => Now;
     }
 
     private sealed class Scripted(List<Uri> asked, Func<HttpRequestMessage, string?> answer) : HttpMessageHandler

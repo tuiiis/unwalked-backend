@@ -12,15 +12,10 @@ public sealed class PopularPlaceService(IPopularPlaceSource source)
     public async Task<PopularAnswer> NearAsync(double latitude, double longitude, CancellationToken cancellationToken)
     {
         var centre = GeoCoordinate.Create(latitude, longitude);
-        PopularAnswer answer;
-        try
-        {
-            answer = await source.NearAsync(centre, Wait, cancellationToken);
-        }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
-        {
-            throw new ServiceUnavailableException("Wikidata did not answer. Try again in a minute.");
-        }
+        var answer = await Upstream.CallAsync(
+            () => source.NearAsync(centre, Wait, cancellationToken),
+            "Wikidata did not answer. Try again in a minute.",
+            cancellationToken);
 
         if (!answer.Ready)
         {

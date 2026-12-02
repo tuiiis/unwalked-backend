@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NetTopologySuite.Geometries;
 using Unwalked.Application.Abstractions;
@@ -35,20 +34,13 @@ public sealed class PlaceReadRepository(UnwalkedDbContext db, GeometryFactory ge
         return rows.ConvertAll(row => row.ToSummary());
     }
 
-    public async Task<IReadOnlyList<PlaceSummary>> FindInCellsAsync(IReadOnlyCollection<long> cells, string? category, int limit, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<PlaceSummary>> FindInCellsAsync(IReadOnlyCollection<long> cells, string? category, int limit, CancellationToken cancellationToken)
     {
         var cellArray = cells.ToArray();
-        var rows = await FilterByCategory(db.Places.Where(place => cellArray.Contains(place.H3R11)), category)
-            .OrderByDescending(place => place.Confidence)
-            .ThenBy(place => place.Id)
-            .Take(limit)
-            .Select(ToRowWithoutDistance())
-            .ToListAsync(cancellationToken);
-
-        return rows.ConvertAll(row => row.ToSummary());
+        return FindMostConfidentAsync(db.Places.Where(place => cellArray.Contains(place.H3R11)), category, limit, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<PlaceSummary>> FindInBoundingBoxAsync(BoundingBox box, string? category, int limit, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<PlaceSummary>> FindInBoundingBoxAsync(BoundingBox box, string? category, int limit, CancellationToken cancellationToken)
     {
         var envelope = geometryFactory.ToGeometry(new Envelope(
             box.SouthWest.Longitude,
@@ -56,11 +48,24 @@ public sealed class PlaceReadRepository(UnwalkedDbContext db, GeometryFactory ge
             box.SouthWest.Latitude,
             box.NorthEast.Latitude));
 
-        var rows = await FilterByCategory(db.Places.Where(place => place.Location.Intersects(envelope)), category)
+        return FindMostConfidentAsync(db.Places.Where(place => place.Location.Intersects(envelope)), category, limit, cancellationToken);
+    }
+
+    private static async Task<IReadOnlyList<PlaceSummary>> FindMostConfidentAsync(IQueryable<Place> places, string? category, int limit, CancellationToken cancellationToken)
+    {
+        var rows = await FilterByCategory(places, category)
             .OrderByDescending(place => place.Confidence)
             .ThenBy(place => place.Id)
             .Take(limit)
-            .Select(ToRowWithoutDistance())
+            .Select(place => new PlaceRow(
+                place.Id,
+                place.ExternalId,
+                place.Name,
+                place.PrimaryCategory!.Code,
+                place.Confidence,
+                place.Location,
+                place.H3R11,
+                null))
             .ToListAsync(cancellationToken);
 
         return rows.ConvertAll(row => row.ToSummary());
@@ -75,17 +80,6 @@ public sealed class PlaceReadRepository(UnwalkedDbContext db, GeometryFactory ge
                 place.PrimaryCategory!.Code == category
                 || place.AlternateCategories.Any(alternate => alternate.Category!.Code == category));
     }
-
-    private static Expression<Func<Place, PlaceRow>> ToRowWithoutDistance() =>
-        place => new PlaceRow(
-            place.Id,
-            place.ExternalId,
-            place.Name,
-            place.PrimaryCategory!.Code,
-            place.Confidence,
-            place.Location,
-            place.H3R11,
-            null);
 
     private Point ToPoint(GeoCoordinate coordinate) =>
         geometryFactory.CreatePoint(new Coordinate(coordinate.Longitude, coordinate.Latitude));

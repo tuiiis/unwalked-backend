@@ -3,6 +3,7 @@ using NetTopologySuite.Geometries;
 using Npgsql;
 using NpgsqlTypes;
 using Unwalked.Domain.Geo;
+using Unwalked.Infrastructure.Persistence;
 
 namespace Unwalked.Infrastructure.Loading;
 
@@ -77,16 +78,7 @@ public sealed class PlaceBulkLoader(NpgsqlDataSource dataSource, GeometryFactory
             await insert.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
-        await using var select = new NpgsqlCommand("SELECT code, id FROM category WHERE code = ANY(@codes)", connection);
-        select.Parameters.AddWithValue("codes", codes);
-        await using var reader = await select.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            ids[reader.GetString(0)] = reader.GetInt32(1);
-        }
-
-        return ids;
+        return await CategoryIds.LoadAsync(connection, codes, cancellationToken);
     }
 
     private async Task CopyPlacesAsync(
