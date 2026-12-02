@@ -8,7 +8,7 @@ flowchart LR
     subgraph github["GitHub"]
         repo["unwalked-backend repository"]
         ci["Actions: CI workflow<br/>tests, audit, lint, contract tests, image"]
-        uptime["Actions: Uptime workflow<br/>every 30 minutes"]
+        uptime["Actions: Uptime workflow<br/>one to four times a day"]
         ghcr["Container Registry<br/>ghcr.io/tuiiis/unwalked-backend"]
     end
     subgraph heroku["Heroku, EU region"]
@@ -59,7 +59,7 @@ Everything that runs or is billed for this project.
 | Project and database `unwalked` | Neon, AWS `eu-central-1` Frankfurt | PostgreSQL 17 with PostGIS 3.5, one branch, compute suspends after 5 minutes idle | $0, Free plan |
 | Logins | Neon | `unwalked_migrator`, `unwalked_api`, `unwalked_analyst` and the group roles from `db/init/01-roles.sh` | |
 | Repository | GitHub | Public, `main` is the deployed branch | $0 |
-| Workflows | GitHub Actions | [CI](../.github/workflows/ci.yml) on every push, [Uptime](../.github/workflows/uptime.yml) every 30 minutes | $0, public repository |
+| Workflows | GitHub Actions | [CI](../.github/workflows/ci.yml) on every push, [Uptime](../.github/workflows/uptime.yml) one to four times a day | $0, public repository |
 | Image | GitHub Container Registry | `ghcr.io/tuiiis/unwalked-backend`, tags `latest` and the commit hash | $0 |
 
 Nothing else runs. The old Render service was suspended on 24.11.2026 and has no instances. Heroku Postgres was not used, because its plans in this price range give one owner login and the API needs its own restricted login.
@@ -126,7 +126,7 @@ The application reads all settings from environment variables. No path, host or 
 |---|---|
 | Logs | Every line is a compact JSON event from Serilog with level, path, status, duration and trace id. Read with `heroku logs -a unwalked-api --tail` |
 | Health | `/health` checks that the API can query the database |
-| Uptime alert | The Uptime workflow calls `/health`, a catalogue query and the HTTP redirect every 30 minutes, with three retries. A failed run is mailed to the repository owner by GitHub |
+| Uptime alert | The Uptime workflow calls `/health`, a catalogue query and the HTTP redirect one to four times a day. The first two checks are retried three times. The schedule asks for a run every 30 minutes, but GitHub delays and skips scheduled runs, and from 29.11 to 02.12.2026 they came 5 to 20 hours apart. A failed run is mailed to the repository owner by GitHub |
 | Automatic restart | Heroku restarts a crashed dyno on its own and replaces each dyno once a day. Neon resumes a suspended compute on the next connection |
 
 ## Fault tolerance test

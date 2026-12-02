@@ -77,9 +77,9 @@ Passwords come from `.env`, which is never committed.
 dotnet test
 ```
 
-Requires the .NET SDK from `global.json` and Docker for Testcontainers. 180 unit tests and 67 integration tests. The integration tests apply the migrations to a real PostGIS and check the API together with constraints, the trigger, the procedure, the views and role permissions.
+Requires the .NET SDK from `global.json` and Docker for Testcontainers. 194 unit tests and 71 integration tests. The integration tests apply the migrations to a real PostGIS and check the API together with constraints, the trigger, the procedure, the views and role permissions.
 
-Coverage on 02.12.2026 is 97.1% of lines and 89.8% of branches. Unit tests alone cover the business logic: Domain 98.3%, Application 92.3%. To build the report:
+Coverage on 02.12.2026 is 97.2% of lines and 89.7% of branches. Unit tests alone cover the business logic: Domain 98.3%, Application 92.4%. To build the report:
 
 ```bash
 dotnet test --settings coverage.runsettings --collect "XPlat Code Coverage" --results-directory TestResults
@@ -96,7 +96,7 @@ dotnet reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetd
 | Tests and coverage | Build with the .NET code analysers at `latest-recommended`, any warning fails it. Unit and integration tests, fails below 80% line coverage |
 | Vulnerable packages | Any NuGet package with a known vulnerability, including transitive ones |
 | OpenAPI lint | The specification with Spectral and Redocly |
-| Contract tests | The API in Docker Compose answers 25 requests, Prism checks every request and response against the specification |
+| Contract tests | The API in Docker Compose answers 27 requests, Prism checks every request and response against the specification |
 | Docker image | The production image builds. On `main` it is pushed to `ghcr.io/tuiiis/unwalked-backend` |
 
 ## Where the Back-end criterion is implemented

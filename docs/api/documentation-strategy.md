@@ -12,7 +12,7 @@ The main reader is a developer who builds or maintains a client for the API, tod
 | Examples | `ExamplesFilter` in the API project | Captured from a local run on the Vilnius catalogue, error messages copied from the domain code |
 | Committed specification | `docs/api/openapi.yaml` | An integration test compares it with the served document and fails on any difference |
 | Guides and tutorials | Markdown in `docs/api` | Every command in a tutorial was run against a local instance before it was written down |
-| Real responses | The running API | Contract tests send 25 requests through Prism, which checks each request and response against `openapi.yaml` |
+| Real responses | The running API | Contract tests send 27 requests through Prism, which checks each request and response against `openapi.yaml` |
 
 Generating the specification from code means a renamed parameter cannot be forgotten in the docs. The committed copy exists so the specification is readable and diffable without starting the server.
 
