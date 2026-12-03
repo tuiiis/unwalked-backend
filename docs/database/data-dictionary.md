@@ -414,7 +414,7 @@ Nobody but the migrator can run `aggregate_feedback`, change region packs, or up
 | Folder | Content | When |
 |---|---|---|
 | `db/seed/reference` | 809 Overture category codes and the Vilnius region | Every environment, after migrations |
-| `db/seed/test` | Three test accounts with the password `Unwalked-test-1`, three achievement cards, 80 reactions for October and November 2026, two Vilnius packs | Local development and demos only |
+| `db/seed/test` | Three test accounts, three achievement cards, 80 reactions for October and November 2026, two Vilnius packs | Local development and demos only |
 
 Every script can run again without creating duplicates.
 

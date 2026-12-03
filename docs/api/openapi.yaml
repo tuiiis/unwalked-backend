@@ -4,7 +4,7 @@ info:
   description: 'Place catalogue queries, catalogue areas, walking routes, achievement share links and anonymous recommendation feedback for the mobile app.'
   contact:
     name: Tatsiana Halaburda
-    url: https://ehu.lt
+    url: https://github.com/tuiiis
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
@@ -216,8 +216,8 @@ paths:
               valid:
                 summary: New account
                 value:
-                  email: ona@example.test
-                  password: Unwalked-test-1
+                  email: reader@example.test
+                  password: a-long-password
       responses:
         '201':
           description: Created
@@ -302,10 +302,10 @@ paths:
               $ref: '#/components/schemas/LoginRequest'
             examples:
               valid:
-                summary: Test account from the seed data
+                summary: Registered account
                 value:
-                  email: ona@example.test
-                  password: Unwalked-test-1
+                  email: reader@example.test
+                  password: a-long-password
       responses:
         '200':
           description: OK

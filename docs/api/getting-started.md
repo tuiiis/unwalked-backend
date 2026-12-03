@@ -57,12 +57,20 @@ curl "http://localhost:18080/api/v1/places/near?lat=54.6872&lon=25.2797&radius=3
 
 ## 4. Sign in
 
-The seed data has three test accounts. All use the password `Unwalked-test-1`.
+Register an account. The password needs at least 10 characters.
+
+```bash
+curl -X POST http://localhost:18080/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"reader@example.test","password":"a-long-password"}'
+```
+
+Then sign in.
 
 ```bash
 curl -X POST http://localhost:18080/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"ona@example.test","password":"Unwalked-test-1"}'
+  -d '{"email":"reader@example.test","password":"a-long-password"}'
 ```
 
 ```json
@@ -74,7 +82,7 @@ Keep the token in a shell variable for the next step.
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:18080/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"ona@example.test","password":"Unwalked-test-1"}' | jq -r .accessToken)
+  -d '{"email":"reader@example.test","password":"a-long-password"}' | jq -r .accessToken)
 ```
 
 ## 5. Make an authenticated request
@@ -92,7 +100,7 @@ HTTP/1.1 404 Not Found
 
 ## Without a server
 
-To build a client before the API is running, start a mock server from the specification with [Prism](https://docs.stoplight.io/docs/prism). It needs only Node.js and answers with the examples from `openapi.yaml`.
+To build a client before the API is running, start a mock server from the specification with [Prism](https://github.com/stoplightio/prism). It needs only Node.js and answers with the examples from `openapi.yaml`.
 
 ```bash
 npx @stoplight/prism-cli@5.16.0 mock docs/api/openapi.yaml --port 4010

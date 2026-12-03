@@ -88,7 +88,7 @@ The database has separate logins for migrations, the API and analysis, next to t
 
 ![Neon roles](images/cloud/neon-roles.png)
 
-The CI run of the commit that is deployed now, with all five jobs passed.
+The CI run of 28 November 2026, with all five jobs passed.
 
 ![GitHub Actions run](images/cloud/github-actions.png)
 

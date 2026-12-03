@@ -27,7 +27,7 @@ public static class SwaggerSetup
                 Title = "Places and sharing API",
                 Version = "1.5.0",
                 Description = "Place catalogue queries, catalogue areas, walking routes, achievement share links and anonymous recommendation feedback for the mobile app.",
-                Contact = new OpenApiContact { Name = "Tatsiana Halaburda", Url = new Uri("https://ehu.lt") },
+                Contact = new OpenApiContact { Name = "Tatsiana Halaburda", Url = new Uri("https://github.com/tuiiis") },
                 License = new OpenApiLicense { Name = "MIT", Url = new Uri("https://opensource.org/licenses/MIT") },
             });
             options.AddServer(new OpenApiServer { Url = "/", Description = "The host that serves this document" });

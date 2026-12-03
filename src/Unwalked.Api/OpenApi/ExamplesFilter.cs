@@ -36,7 +36,7 @@ internal sealed class ExamplesFilter : IOperationFilter
     private static readonly Dictionary<string, OperationExamples> Catalogue = new()
     {
         ["register"] = new(
-            Requests: [new("valid", "New account", """{"email":"ona@example.test","password":"Unwalked-test-1"}""")],
+            Requests: [new("valid", "New account", """{"email":"reader@example.test","password":"a-long-password"}""")],
             Responses: new()
             {
                 ["201"] = [new("created", "Account created", """{"userId":"5551756e-6bdc-4b6e-8a4a-4b0f3e6c2a11"}""")],
@@ -48,7 +48,7 @@ internal sealed class ExamplesFilter : IOperationFilter
                 ["409"] = [new("emailTaken", "The email is already registered", Conflict("An account with this email already exists.", "F7:00000001"))],
             }),
         ["login"] = new(
-            Requests: [new("valid", "Test account from the seed data", """{"email":"ona@example.test","password":"Unwalked-test-1"}""")],
+            Requests: [new("valid", "Registered account", """{"email":"reader@example.test","password":"a-long-password"}""")],
             Responses: new()
             {
                 ["200"] = [new("token", "Token valid for 30 days", Token)],

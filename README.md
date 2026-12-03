@@ -51,7 +51,7 @@ Add test accounts, achievement cards, reactions and region packs.
 docker compose --profile test-data run --rm seed-test
 ```
 
-Test accounts are `ona@example.test`, `jonas@example.test` and `rasa@example.test` with the password `Unwalked-test-1`.
+To sign in, register an account of your own as shown in [getting started](docs/api/getting-started.md).
 
 The Vilnius catalogue is not stored in the repository. Export it from the public Overture Maps release 2026-09-23.1 (CDLA-Permissive-2.0) with [DuckDB](https://duckdb.org/docs/installation/), then load it.
 
