@@ -105,6 +105,7 @@ dotnet reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetd
 |---|---|
 | Framework, ORM, database | ASP.NET Core 10, EF Core with Npgsql and NetTopologySuite, PostgreSQL with PostGIS |
 | Layered architecture | The four projects in [Project layout](#project-layout) |
+| SOLID | One service per use case area in `Application`, small interfaces in `Application/Abstractions` with interchangeable implementations in `Infrastructure` or test fakes, dependencies pointing inwards and wired in `DependencyInjection.cs`. A new place or route source is a new implementation, the services stay as they are |
 | API description | Swagger UI, [openapi.yaml](docs/api/openapi.yaml), XML comments on the public API |
 | Global error handling | `Api/ErrorHandling/ApplicationExceptionHandler.cs`, Problem Details with a `traceId` |
 | Structured logging | Serilog with compact JSON in `Api/Program.cs` |
