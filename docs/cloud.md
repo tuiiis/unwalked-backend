@@ -21,11 +21,13 @@ flowchart LR
     end
     osm["OpenStreetMap Overpass"]
     osrm["OSRM, routing.openstreetmap.de"]
+    wikidata["Wikidata Query Service"]
 
     phone -- HTTPS --> router --> dyno
     vars -.-> dyno
     dyno -- "TLS, login unwalked_api" --> pg
-    dyno -- "area loading" --> osm
+    dyno -- "area loading, popular places" --> osm
+    dyno -- "popular places" --> wikidata
     dyno -- "walking routes" --> osrm
     repo --> ci
     ci -- "all checks passed" --> heroku
