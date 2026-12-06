@@ -89,7 +89,7 @@ dotnet reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetd
 
 ## Continuous integration
 
-[ci.yml](.github/workflows/ci.yml) runs on every push and pull request. Heroku deploys a commit only after all five jobs pass.
+[ci.yml](.github/workflows/ci.yml) runs on every push and pull request. Heroku deploys a commit only after all six jobs pass.
 
 | Job | What it checks |
 |---|---|
@@ -97,6 +97,7 @@ dotnet reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetd
 | Vulnerable packages | Any NuGet package with a known vulnerability, including transitive ones |
 | OpenAPI lint | The specification with Spectral and Redocly |
 | Contract tests | The API in Docker Compose answers 27 requests, Prism checks every request and response against the specification |
+| Terraform | `terraform fmt` and `terraform validate` on [infra](infra) |
 | Docker image | The production image builds. On `main` it is pushed to `ghcr.io/tuiiis/unwalked-backend` |
 
 ## Where the Back-end criterion is implemented

@@ -90,10 +90,23 @@ jobs:
         if: failure()
         run: docker compose logs api
 
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
   docker:
     name: Docker image
     runs-on: ubuntu-latest
-    needs: [test, audit, api-docs, contract]
+    needs: [test, audit, api-docs, contract, terraform]
     permissions:
       contents: read
       packages: write

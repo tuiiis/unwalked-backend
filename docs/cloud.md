@@ -47,6 +47,7 @@ flowchart LR
 | Network settings | [Network and security](#network-and-security) | `curl -I http://unwalked-api-7820623db8c8.herokuapp.com/health` answers `307` to HTTPS |
 | Git history | Public repository | Commits on `main` |
 | No leftover paid resources | [Costs](#costs) | One paid dyno, stopped with `heroku ps:scale web=0` |
+| Infrastructure as code | Terraform in [infra](../infra) | CI runs `terraform validate`. On the live services, `terraform plan` imports the app, the dyno, the Neon project and the database and changes nothing but the config vars Heroku does not return on import |
 
 ## Resources
 
@@ -165,9 +166,12 @@ The dyno is the only billed resource. Stopping it with `heroku ps:scale web=0` b
 | Piece | File |
 |---|---|
 | Image | [Dockerfile](../Dockerfile), [heroku.yml](../heroku.yml) |
+| Heroku app, dyno, config vars, Neon project and database | [infra](../infra), Terraform |
 | Database roles, schema, reference data, catalogue | [tools/deploy-neon.sh](../tools/deploy-neon.sh), migrations in `src/Unwalked.Infrastructure/Persistence/Migrations` |
 | Pipeline | [.github/workflows](../.github/workflows) |
 | Whole stack on one machine | [docker-compose.yml](../docker-compose.yml) |
 | Step by step | [Deployment](deployment.md) |
 
-The Heroku app and the Neon project are created with the commands in Deployment, not with Terraform. Their settings fit in a handful of commands, and everything inside them, from roles to schema, is scripted.
+Terraform describes the Heroku app, its dyno and config vars, the Neon project and the `unwalked` database. It reads the Heroku and Neon API keys from `HEROKU_API_KEY` and `NEON_API_KEY` and the two secrets from a git-ignored `terraform.tfvars`. Two things stay outside it because neither provider can manage them. The link between Heroku and GitHub with "Wait for CI to pass" is set once in the Heroku dashboard. Roles inside the database belong to PostgreSQL itself and are created by `tools/deploy-neon.sh`.
+
+The state is kept locally next to the configuration and is git-ignored, because it holds the config vars. The Neon project and database refuse to be destroyed by Terraform, so a wrong plan cannot drop the data.

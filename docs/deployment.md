@@ -61,6 +61,32 @@ curl https://unwalked-api-7820623db8c8.herokuapp.com/health
 Healthy
 ```
 
+## Deployment with Terraform
+
+The same resources are described in [infra](../infra). Requires [Terraform](https://developer.hashicorp.com/terraform/install) 1.6 or later, a Heroku API key and a Neon API key.
+
+```bash
+export HEROKU_API_KEY="$(heroku auth:token)" NEON_API_KEY=your-neon-key
+cd infra
+cp terraform.tfvars.example terraform.tfvars
+terraform init
+```
+
+From an empty account, create the database first, prepare it, then create the app with the connection string the script wrote.
+
+```bash
+terraform apply -target=neon_database.unwalked
+(cd .. && tools/deploy-neon.sh "$(terraform -chdir=infra output -raw neon_host)")
+```
+
+Put `API_CONNECTION_STRING` from `.env.neon` and a fresh signing key into `terraform.tfvars`, then apply the rest and connect the repository in the Heroku dashboard as in step 2 above.
+
+```bash
+terraform apply
+```
+
+To manage the running environment instead, set `adopt_existing = true` with the Neon project and branch ids from the Neon console. The first plan imports the app, the dyno, the project and the database. It also shows the config vars as added, because Heroku does not return them on import. They only need to match `heroku config -a unwalked-api`.
+
 ## Later deployments
 
 Push to `main`. GitHub Actions builds and tests the commit. When every check passes, Heroku builds the image from `heroku.yml` and releases it. A failed check leaves the running version in place. Schema changes run from a laptop before the push.

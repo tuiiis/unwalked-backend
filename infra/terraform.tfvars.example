@@ -1,0 +1,6 @@
+api_connection_string = "Host=ep-example-123456.eu-central-1.aws.neon.tech;Database=unwalked;Username=unwalked_api;Password=change-me;SSL Mode=Require;Gss Encryption Mode=Disable;Maximum Pool Size=10"
+jwt_signing_key       = "change-me-to-at-least-32-random-characters"
+
+adopt_existing  = false
+neon_project_id = ""
+neon_branch_id  = ""
