@@ -55,6 +55,16 @@ internal sealed class ExamplesFilter : IOperationFilter
                 ["400"] = [new("missingPassword", "The password field is absent", Invalid("Password", "The Password field is required.", "EV:00000001"))],
                 ["401"] = [new("wrongCredentials", "Wrong email or wrong password", Unauthorized("Email or password is incorrect.", "EQ:00000001"))],
             }),
+        ["loginWithGoogle"] = new(
+            Requests: [new("valid", "ID token from Credential Manager", """{"idToken":"eyJhbGciOiJSUzI1NiIsImtpZCI6ImtleSJ9.eyJzdWIiOiIxMTA1In0.signature"}""")],
+            Responses: new()
+            {
+                ["200"] = [new("token", "Token valid for 30 days", Token)],
+                ["400"] = [new("missingToken", "The idToken field is absent", Invalid("IdToken", "The IdToken field is required.", "EV:00000002"))],
+                ["401"] = [new("invalidToken", "The token is forged, expired or issued for another app", Unauthorized("The Google token is not valid.", "EQ:00000002"))],
+                ["409"] = [new("otherGoogleAccount", "The email is linked to another Google account", Conflict("This email is already linked to another Google account.", "F7:00000002"))],
+                ["503"] = [new("unavailable", "Google sign-in is not configured or Google does not answer", Unavailable("Sign-in with Google is not configured.", "F8:00000002"))],
+            }),
         ["findPlacesNear"] = new(
             Requests: [],
             Responses: new()

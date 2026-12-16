@@ -108,6 +108,7 @@ The application reads all settings from environment variables. No path, host or 
 | `ConnectionStrings__Unwalked` | Heroku config var | Neon host, database, login `unwalked_api`, `SSL Mode=Require` |
 | `Jwt__SigningKey` | Heroku config var | 48 random bytes from `openssl rand`, signs access tokens |
 | `Hosting__RequireHttps` | Heroku config var | `true` redirects plain HTTP to HTTPS and sends HSTS |
+| `Google__ClientId` | Heroku config var | Web client id that Google ID tokens must be issued for. Not a secret. Empty turns Google sign-in off |
 | `PORT` | Heroku, automatic | The port the container listens on |
 
 ## Network and security

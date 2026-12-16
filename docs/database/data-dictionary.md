@@ -110,6 +110,7 @@ erDiagram
         uuid id PK
         varchar email UK
         text password_hash
+        varchar google_subject UK
         timestamptz created_at
     }
     achievement_share {
@@ -296,7 +297,8 @@ An account exists only to publish achievement cards. It holds no location data.
 |---|---|---|---|
 | id | uuid | no | Primary key |
 | email | varchar(254) | no | Login. Unique, stored in lowercase. Personal data |
-| password_hash | text | no | ASP.NET Core Identity v3 hash (PBKDF2-HMAC-SHA512, 100 000 iterations). Never returned by the API |
+| password_hash | text | yes | ASP.NET Core Identity v3 hash (PBKDF2-HMAC-SHA512, 100 000 iterations). Never returned by the API. Null for an account that signs in with Google |
+| google_subject | varchar(255) | yes | Google account id. Unique. A check requires a password hash or a Google account id. Personal data |
 | created_at | timestamptz | no | Registration time |
 
 ### achievement_share
@@ -405,6 +407,7 @@ Nobody but the migrator can run `aggregate_feedback`, change region packs, or up
 | Location history | Phone only | Never sent to the server |
 | Stay matches and Wi-Fi fingerprints | Phone only | Never sent to the server. Access point identifiers are stored as salted hashes |
 | Email | `user_account.email` | Hidden from analysts by `v_user_account_masked`, removed with the account |
+| Google account id | `user_account.google_subject` | Not readable by analysts, removed with the account |
 | Password | `user_account.password_hash` | Salted PBKDF2 hash, never readable by analysts |
 | Achievement card | `achievement_share.image` | Home area blurred on the phone before upload, removed with the account |
 | Reactions | `recommendation_feedback` | No account, no coordinates, day precision, aggregated after the retention window |

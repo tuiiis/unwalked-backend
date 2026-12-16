@@ -556,8 +556,12 @@ namespace Unwalked.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(254)")
                         .HasColumnName("email");
 
+                    b.Property<string>("GoogleSubject")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("google_subject");
+
                     b.Property<string>("PasswordHash")
-                        .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("password_hash");
 
@@ -568,9 +572,15 @@ namespace Unwalked.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_user_account_email");
 
+                    b.HasIndex("GoogleSubject")
+                        .IsUnique()
+                        .HasDatabaseName("ix_user_account_google_subject");
+
                     b.ToTable("user_account", null, t =>
                         {
                             t.HasCheckConstraint("ck_user_account_email_lowercase", "email = lower(email)");
+
+                            t.HasCheckConstraint("ck_user_account_sign_in_method", "password_hash IS NOT NULL OR google_subject IS NOT NULL");
                         });
                 });
 

@@ -35,7 +35,7 @@ Field names in `errors` match the request. Nested fields use a dot, for example 
 | 401 | Authentication failed. | Login with wrong credentials | Ask the user to check the email and password |
 | 401 | Unauthorized | Missing, expired or invalid token | Sign in again, then retry once |
 | 404 | Resource not found. | The share does not exist or is not yours | Treat as gone. Remove it from local state |
-| 409 | Conflict. | Registering an email that already exists | Offer to sign in instead |
+| 409 | Conflict. | Registering an email that already exists, or Google sign-in for an email linked to another Google account | Offer to sign in the way the account was created |
 | 499 | Request cancelled. | The client closed the connection first | Nothing, the client already moved on |
 | 500 | An unexpected error occurred. | A bug or an outage | Retry later with backoff. Report the `traceId` |
 

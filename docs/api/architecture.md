@@ -30,7 +30,7 @@ flowchart LR
 
 | Resource | Purpose | Auth | Stores personal data |
 |---|---|---|---|
-| `auth` | Accounts for share owners | None | Email and password hash |
+| `auth` | Accounts for share owners | None | Email, password hash or Google account id |
 | `places` | Read-only catalogue from Overture Places and OpenStreetMap | None | No |
 | `areas` | Areas of the catalogue, loaded from OpenStreetMap on request | None | No. An area is about 250 km², so it does not reveal where a person is |
 | `routes` | Walking routes, forwarded to OSRM without any user data | None | No. Waypoints are not stored or logged |

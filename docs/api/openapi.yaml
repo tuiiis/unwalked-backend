@@ -8,7 +8,7 @@ info:
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
-  version: '1.5.0'
+  version: '1.6.0'
 servers:
   - url: /
     description: The host that serves this document
@@ -352,6 +352,115 @@ paths:
                     status: 401
                     detail: Email or password is incorrect.
                     traceId: 0HNQ6B3DSL1EQ:00000001
+        '500':
+          description: Unexpected server error. The body carries a traceId to quote in bug reports.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                unexpected:
+                  summary: 'An unhandled failure, quote the traceId'
+                  value:
+                    type: https://tools.ietf.org/html/rfc9110#section-15.6.1
+                    title: An unexpected error occurred.
+                    status: 500
+                    traceId: 0HNQ6B3DSL1FA:00000001
+      security:
+        - { }
+  /api/v1/auth/google:
+    post:
+      tags:
+        - Auth
+      summary: Exchanges a Google ID token for a JWT access token.
+      description: Creates the account on the first sign-in. The Google email must be verified. An email that already has a password account is linked to the Google account and its password stops working. An email linked to another Google account answers 409.
+      operationId: loginWithGoogle
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleLoginRequest'
+            examples:
+              valid:
+                summary: ID token from Credential Manager
+                value:
+                  idToken: eyJhbGciOiJSUzI1NiIsImtpZCI6ImtleSJ9.eyJzdWIiOiIxMTA1In0.signature
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              examples:
+                token:
+                  summary: Token valid for 30 days
+                  value:
+                    accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NTUxNzU2ZS02YmRjLTRiNmUtOGE0YS00YjBmM2U2YzJhMTEifQ.signature
+                    tokenType: Bearer
+                    expiresAt: '2026-12-21T23:10:29+00:00'
+        '400':
+          description: The request is invalid. 'errors' maps each invalid field to its messages.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+              examples:
+                missingToken:
+                  summary: The idToken field is absent
+                  value:
+                    type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+                    title: One or more validation errors occurred.
+                    status: 400
+                    errors:
+                      IdToken:
+                        - The IdToken field is required.
+                    traceId: 0HNQ6B3DSL1EV:00000002
+        '401':
+          description: 'The bearer token is missing or invalid, or the credentials are wrong.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                invalidToken:
+                  summary: 'The token is forged, expired or issued for another app'
+                  value:
+                    type: https://tools.ietf.org/html/rfc9110#section-15.5.2
+                    title: Authentication failed.
+                    status: 401
+                    detail: The Google token is not valid.
+                    traceId: 0HNQ6B3DSL1EQ:00000002
+        '409':
+          description: The resource already exists.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                otherGoogleAccount:
+                  summary: The email is linked to another Google account
+                  value:
+                    type: https://tools.ietf.org/html/rfc9110#section-15.5.10
+                    title: Conflict.
+                    status: 409
+                    detail: This email is already linked to another Google account.
+                    traceId: 0HNQ6B3DSL1F7:00000002
+        '503':
+          description: Service Unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                unavailable:
+                  summary: Google sign-in is not configured or Google does not answer
+                  value:
+                    type: https://tools.ietf.org/html/rfc9110#section-15.6.4
+                    title: Service unavailable.
+                    status: 503
+                    detail: Sign-in with Google is not configured.
+                    traceId: 0HNQ6B3DSL1F8:00000002
         '500':
           description: Unexpected server error. The body carries a traceId to quote in bug reports.
           content:
@@ -1416,6 +1525,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/NoveltyLevelStatsResponse'
+      additionalProperties: false
+    GoogleLoginRequest:
+      required:
+        - idToken
+      type: object
+      properties:
+        idToken:
+          type: string
       additionalProperties: false
     LoginRequest:
       required:

@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using NetTopologySuite;
 using NetTopologySuite.Geometries;
 using Npgsql;
@@ -55,12 +57,17 @@ public static class DependencyInjection
             Identify(client, TimeSpan.FromSeconds(15));
         }).RemoveAllLoggers();
 
+        services.AddOptions<GoogleOptions>().Bind(configuration.GetSection(GoogleOptions.SectionName));
+        services.AddSingleton<IConfigurationManager<OpenIdConnectConfiguration>>(
+            new ConfigurationManager<OpenIdConnectConfiguration>(GoogleOptions.MetadataAddress, new OpenIdConnectConfigurationRetriever()));
+
         return services
             .AddSingleton<IClock, SystemClock>()
             .AddSingleton<BackgroundAreaLoader>()
             .AddSingleton<IAreaLoader>(provider => provider.GetRequiredService<BackgroundAreaLoader>())
             .AddScoped<IAreaRepository, AreaRepository>()
             .AddSingleton<IPasswordHasher, AspNetPasswordHasher>()
+            .AddSingleton<IGoogleIdTokenVerifier, GoogleIdTokenVerifier>()
             .AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>()
             .AddScoped<IPlaceReadRepository, PlaceReadRepository>()
             .AddScoped<ICategoryRepository, CategoryRepository>()

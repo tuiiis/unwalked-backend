@@ -2,6 +2,13 @@
 
 All notable changes to the API are listed here. The format follows Keep a Changelog and versions follow semantic versioning.
 
+## [1.6.0] - 2026-12-02
+
+### Added
+
+- Auth: `POST /auth/google` signs in with a Google ID token and creates the account on the first sign-in
+- Auth: a Google sign-in links a password account with the same email, and its password stops working
+
 ## [1.5.0] - 2026-12-02
 
 ### Added

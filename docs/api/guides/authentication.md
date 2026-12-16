@@ -4,7 +4,7 @@ Most of the API is anonymous. Only creating and deleting achievement shares, and
 
 | Operation | Token needed |
 |---|---|
-| `POST /api/v1/auth/register`, `POST /api/v1/auth/login` | No |
+| `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/google` | No |
 | All `places` operations | No |
 | `POST /api/v1/feedback`, `GET /api/v1/feedback/stats` | No, feedback is anonymous by design |
 | `POST /api/v1/shares`, `DELETE /api/v1/shares/{id}` | Yes |
@@ -17,11 +17,13 @@ Most of the API is anonymous. Only creating and deleting achievement shares, and
 
 Registering an email that already exists answers `409 Conflict`.
 
+`POST /api/v1/auth/google` takes a Google ID token. The server checks the signature against Google's public keys, the issuer, the expiry, that the token was issued for this app, and that the email is verified. The first sign-in creates an account without a password, later ones find it by the Google account id. An email that already has a password account is linked to the Google account, and the password stops working. Registration never verifies the email, so whoever set that password may not own the address, while Google has checked that the person signing in does. An email linked to another Google account answers `409`.
+
 `DELETE /api/v1/account` deletes the caller's account and every share it published, so their public links stop working at once. It answers `204` and stays `204` if repeated. This is the server half of the right to erasure. The location history never reaches the server and is deleted on the phone.
 
 ## Tokens
 
-`POST /api/v1/auth/login` returns a JSON Web Token signed with HMAC SHA-256.
+`POST /api/v1/auth/login` and `POST /api/v1/auth/google` return a JSON Web Token signed with HMAC SHA-256.
 
 | Claim | Value |
 |---|---|
@@ -43,6 +45,7 @@ The server accepts up to 30 seconds of clock difference. There is no refresh tok
 | Situation | Status | Body |
 |---|---|---|
 | Wrong email or wrong password | 401 | `"detail": "Email or password is incorrect."` |
+| Google token forged, expired or issued for another app | 401 | `"detail": "The Google token is not valid."` |
 | Missing, malformed, expired or wrongly signed token | 401 | `"title": "Unauthorized"`, plus a `WWW-Authenticate: Bearer` header |
 | Valid token, but the share belongs to someone else | 404 | The same body as a share that does not exist |
 | Token issued before the account was deleted, used to publish a share | 401 | `"detail": "The account behind this token has been deleted."` |

@@ -32,4 +32,14 @@ public sealed class AuthController(AuthService auth) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<LoginResponse> Login(LoginRequest request, CancellationToken cancellationToken) =>
         LoginResponse.From(await auth.LoginAsync(request.Email, request.Password, cancellationToken));
+
+    [HttpPost("google")]
+    [SwaggerOperation(OperationId = "loginWithGoogle", Summary = "Exchanges a Google ID token for a JWT access token.", Description = "Creates the account on the first sign-in. The Google email must be verified. An email that already has a password account is linked to the Google account and its password stops working. An email linked to another Google account answers 409.")]
+    [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<LoginResponse> LoginWithGoogle(GoogleLoginRequest request, CancellationToken cancellationToken) =>
+        LoginResponse.From(await auth.LoginWithGoogleAsync(request.IdToken, cancellationToken));
 }

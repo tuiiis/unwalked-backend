@@ -37,7 +37,7 @@ public class SecurityTests
     {
         var clock = new FixedClock(DateTimeOffset.UtcNow);
         var issuer = new JwtAccessTokenIssuer(Options.Create(Settings), clock);
-        var user = new UserAccount { Id = Guid.NewGuid(), Email = "walker@example.lt", PasswordHash = "x" };
+        var user = new UserAccount { Id = Guid.NewGuid(), Email = "walker@example.lt" };
 
         var token = issuer.Issue(user);
 

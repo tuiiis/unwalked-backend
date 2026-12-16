@@ -18,6 +18,8 @@ public sealed record RegisterResponse(Guid UserId);
 /// </summary>
 public sealed record LoginRequest([Required] string Email, [Required] string Password);
 
+public sealed record GoogleLoginRequest([Required] string IdToken);
+
 /// <summary>
 /// Access token returned after a successful sign-in, with its type and expiry.
 /// </summary>

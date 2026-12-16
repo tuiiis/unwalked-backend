@@ -14,6 +14,7 @@ Base path: `/api/v1`. All bodies are JSON in UTF-8. Errors are `application/prob
 |---|---|---|---|---|
 | POST | `/auth/register` | `register` | 201 `RegisterResponse` | 400, 409 |
 | POST | `/auth/login` | `login` | 200 `LoginResponse` | 400, 401 |
+| POST | `/auth/google` | `loginWithGoogle` | 200 `LoginResponse` | 400, 401, 409, 503 |
 
 ## Account
 
@@ -67,6 +68,7 @@ Every operation can also answer 500.
 | `PlaceResponse` | `id`, `externalId` (Overture id), `name`, `category`, `confidence` (0 to 1), `lat`, `lon`, `h3Cell` (resolution 11), `distanceMeters` (only from `near`) |
 | `PlacesByCellsRequest` | `cells` (1 to 500 H3 ids, resolution 7 to 11), `category`, `limit` |
 | `RegisterRequest`, `LoginRequest` | `email`, `password` |
+| `GoogleLoginRequest` | `idToken` |
 | `LoginResponse` | `accessToken`, `tokenType` (`Bearer`), `expiresAt` |
 | `SubmitFeedbackRequest` | `eventId` (UUID), `recommendationType`, `action` (`accepted`, `dismissed`, `visited`), `category` |
 | `FeedbackStatsResponse` | `from`, `to`, `types[]` with `accepted`, `dismissed`, `visited`, `acceptanceRate`, `visitRate` |

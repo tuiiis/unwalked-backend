@@ -459,3 +459,19 @@ VALUES ('20261201203644_StudyAnswers', '10.0.13');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE user_account ALTER COLUMN password_hash DROP NOT NULL;
+
+ALTER TABLE user_account ADD google_subject character varying(255);
+
+CREATE UNIQUE INDEX ix_user_account_google_subject ON user_account (google_subject);
+
+ALTER TABLE user_account ADD CONSTRAINT ck_user_account_sign_in_method CHECK (password_hash IS NOT NULL OR google_subject IS NOT NULL);
+
+GRANT UPDATE (google_subject, password_hash) ON user_account TO app_write;
+
+INSERT INTO "__EFMigrationsHistory" (migration_id, product_version)
+VALUES ('20261202190059_GoogleSignIn', '10.0.13');
+
+COMMIT;
+

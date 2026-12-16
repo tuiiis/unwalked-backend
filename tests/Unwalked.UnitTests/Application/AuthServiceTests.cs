@@ -11,6 +11,7 @@ public class AuthServiceTests
 
     private InMemoryUserRepository users = null!;
     private RecordingTokenIssuer tokens = null!;
+    private StubGoogleIdTokenVerifier google = null!;
     private AuthService service = null!;
 
     [SetUp]
@@ -18,7 +19,8 @@ public class AuthServiceTests
     {
         users = new InMemoryUserRepository();
         tokens = new RecordingTokenIssuer();
-        service = new AuthService(users, new PrefixPasswordHasher(), tokens, new FixedClock());
+        google = new StubGoogleIdTokenVerifier();
+        service = new AuthService(users, new PrefixPasswordHasher(), tokens, google, new FixedClock());
     }
 
     [Test]
@@ -100,5 +102,70 @@ public class AuthServiceTests
         await service.DeleteAccountAsync(walker, CancellationToken.None);
 
         Assert.DoesNotThrowAsync(() => service.DeleteAccountAsync(walker, CancellationToken.None));
+    }
+
+    [Test]
+    public async Task LoginWithGoogle_CreatesTheAccountOnceAndReusesIt()
+    {
+        google.Identities["first"] = new GoogleIdentity("google-1", "Walker@Example.LT");
+        google.Identities["second"] = new GoogleIdentity("google-1", "renamed@example.lt");
+
+        await service.LoginWithGoogleAsync("first", CancellationToken.None);
+        await service.LoginWithGoogleAsync("second", CancellationToken.None);
+
+        var stored = users.Users.Single().Value;
+        Assert.Multiple(() =>
+        {
+            Assert.That(stored.Email, Is.EqualTo("walker@example.lt"));
+            Assert.That(stored.GoogleSubject, Is.EqualTo("google-1"));
+            Assert.That(stored.PasswordHash, Is.Null);
+            Assert.That(tokens.IssuedFor.Select(user => user.Id), Is.All.EqualTo(stored.Id));
+        });
+    }
+
+    [Test]
+    public void LoginWithGoogle_RejectsAnInvalidToken()
+    {
+        Assert.ThrowsAsync<AuthenticationFailedException>(() => service.LoginWithGoogleAsync("forged", CancellationToken.None));
+        Assert.That(users.Users, Is.Empty);
+    }
+
+    [Test]
+    public async Task LoginWithGoogle_LinksAPasswordAccountAndDropsItsPassword()
+    {
+        var walker = await service.RegisterAsync("walker@example.lt", Password, CancellationToken.None);
+        google.Identities["token"] = new GoogleIdentity("google-1", "Walker@Example.LT");
+
+        await service.LoginWithGoogleAsync("token", CancellationToken.None);
+
+        var stored = users.Users.Single().Value;
+        Assert.Multiple(() =>
+        {
+            Assert.That(stored.Id, Is.EqualTo(walker));
+            Assert.That(stored.GoogleSubject, Is.EqualTo("google-1"));
+            Assert.That(stored.PasswordHash, Is.Null);
+            Assert.That(tokens.IssuedFor.Single().Id, Is.EqualTo(walker));
+        });
+        Assert.ThrowsAsync<AuthenticationFailedException>(() => service.LoginAsync("walker@example.lt", Password, CancellationToken.None));
+    }
+
+    [Test]
+    public async Task LoginWithGoogle_DoesNotRelinkAnEmailOfAnotherGoogleAccount()
+    {
+        google.Identities["first"] = new GoogleIdentity("google-1", "walker@example.lt");
+        google.Identities["second"] = new GoogleIdentity("google-2", "walker@example.lt");
+        await service.LoginWithGoogleAsync("first", CancellationToken.None);
+
+        Assert.ThrowsAsync<ConflictException>(() => service.LoginWithGoogleAsync("second", CancellationToken.None));
+        Assert.That(users.Users.Single().Value.GoogleSubject, Is.EqualTo("google-1"));
+    }
+
+    [Test]
+    public async Task Login_FailsForAGoogleAccountWithoutPassword()
+    {
+        google.Identities["token"] = new GoogleIdentity("google-1", "walker@example.lt");
+        await service.LoginWithGoogleAsync("token", CancellationToken.None);
+
+        Assert.ThrowsAsync<AuthenticationFailedException>(() => service.LoginAsync("walker@example.lt", Password, CancellationToken.None));
     }
 }

@@ -11,6 +11,7 @@ public sealed class AuthService(
     IUserRepository users,
     IPasswordHasher passwordHasher,
     IAccessTokenIssuer tokenIssuer,
+    IGoogleIdTokenVerifier googleTokens,
     IClock clock)
 {
     /// <summary>
@@ -43,12 +44,53 @@ public sealed class AuthService(
     public async Task<AccessToken> LoginAsync(string email, string password, CancellationToken cancellationToken)
     {
         var user = await users.FindByEmailAsync(email.Trim().ToLowerInvariant(), cancellationToken);
-        if (user is null || !passwordHasher.Verify(user.PasswordHash, password))
+        if (user?.PasswordHash is null || !passwordHasher.Verify(user.PasswordHash, password))
         {
             throw new AuthenticationFailedException();
         }
 
         return tokenIssuer.Issue(user);
+    }
+
+    public async Task<AccessToken> LoginWithGoogleAsync(string idToken, CancellationToken cancellationToken)
+    {
+        var identity = await googleTokens.VerifyAsync(idToken, cancellationToken)
+            ?? throw new AuthenticationFailedException("The Google token is not valid.");
+
+        var user = await users.FindByGoogleSubjectAsync(identity.Subject, cancellationToken)
+            ?? await AddGoogleAccountAsync(identity, cancellationToken);
+
+        return tokenIssuer.Issue(user);
+    }
+
+    private async Task<UserAccount> AddGoogleAccountAsync(GoogleIdentity identity, CancellationToken cancellationToken)
+    {
+        var user = new UserAccount
+        {
+            Id = Guid.NewGuid(),
+            Email = EmailAddress.Normalize(identity.Email),
+            GoogleSubject = identity.Subject,
+            CreatedAt = clock.UtcNow,
+        };
+
+        if (await users.TryAddAsync(user, cancellationToken))
+        {
+            return user;
+        }
+
+        var linked = await users.FindByGoogleSubjectAsync(identity.Subject, cancellationToken);
+        if (linked is not null)
+        {
+            return linked;
+        }
+
+        var existing = await users.FindByEmailAsync(user.Email, cancellationToken);
+        if (existing is not null && await users.TryLinkGoogleAsync(existing.Id, identity.Subject, cancellationToken))
+        {
+            return existing;
+        }
+
+        throw new ConflictException("This email is already linked to another Google account.");
     }
 
     /// <summary>
