@@ -1,6 +1,6 @@
 # Unwalked API documentation
 
-The Unwalked API serves the place catalogue to the mobile app, keeps public links for shared achievements and collects anonymous feedback on recommendations. Location history never leaves the phone. The server only ever sees map cells the app asks about.
+The Unwalked API serves the place catalogue to the mobile app, keeps public links for shared achievements and collects anonymous feedback on recommendations. Location history never leaves the phone. To find places and build routes, the server sees map cells, a position rounded to about 100 m and route points. None of them is linked to an account.
 
 ## Where to start
 
