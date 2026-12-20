@@ -96,7 +96,7 @@ dotnet reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetd
 | Tests and coverage | Build with the .NET code analysers at `latest-recommended`, any warning fails it. Unit and integration tests, fails below 80% line coverage |
 | Vulnerable packages | Any NuGet package with a known vulnerability, including transitive ones |
 | OpenAPI lint | The specification with Spectral and Redocly |
-| Contract tests | The API in Docker Compose answers 27 requests, Prism checks every request and response against the specification |
+| Contract tests | The API in Docker Compose answers 28 requests, Prism checks every request and response against the specification |
 | Terraform | `terraform fmt` and `terraform validate` on [infra](infra) |
 | Docker image | The production image builds. On `main` it is pushed to `ghcr.io/tuiiis/unwalked-backend` |
 

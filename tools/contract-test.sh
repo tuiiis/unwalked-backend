@@ -45,8 +45,8 @@ call 409 POST /api/v1/auth/register "$account"
 call 401 POST /api/v1/auth/login "{\"email\":\"$email\",\"password\":\"wrong password here\"}"
 call 400 POST /api/v1/auth/register '{"email":"not-an-email","password":"short"}'
 call 200 POST /api/v1/auth/login "$account"
-call 400 POST /api/v1/auth/google '{}'
 token=$(json "['accessToken']")
+call 503 POST /api/v1/auth/google '{"idToken":"not-a-token"}'
 
 call 200 GET "/api/v1/places/near?lat=54.6858&lon=25.2877&radius=500"
 cell=$(json "[0]['h3Cell']")
