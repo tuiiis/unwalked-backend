@@ -65,11 +65,12 @@ Location: http://localhost:18080/api/v1/shares/185affbe-18ad-4510-a624-8945c4c10
   "achievementName": "10 new streets in November",
   "achievedOn": "2026-11-21",
   "imageUrl": "/api/v1/shares/185affbe-18ad-4510-a624-8945c4c100ff/image",
+  "pageUrl": "http://localhost:18080/s/185affbe-18ad-4510-a624-8945c4c100ff",
   "createdAt": "2026-11-21T23:10:29.5148956+00:00"
 }
 ```
 
-Save the `id`. The `Location` header is the public link the app puts into the Android share sheet.
+Save the `id`. The `pageUrl` is the public link the app puts into the Android share sheet.
 
 ```bash
 SHARE_ID=185affbe-18ad-4510-a624-8945c4c100ff
@@ -77,14 +78,20 @@ SHARE_ID=185affbe-18ad-4510-a624-8945c4c100ff
 
 ## Step 5. Open the link as a friend
 
-A friend has no account and no token. Both public requests work without one.
+A friend has no account and no token. They open the `pageUrl` in a browser and see the name, date and image. Messengers read its Open Graph tags and show the image as a link preview.
+
+```bash
+curl http://localhost:18080/s/$SHARE_ID
+```
+
+The same data is available as JSON, together with the image itself.
 
 ```bash
 curl http://localhost:18080/api/v1/shares/$SHARE_ID
 curl -o shared.png http://localhost:18080/api/v1/shares/$SHARE_ID/image
 ```
 
-The response never contains the owner. Only the name, date and image are public.
+None of these responses contain the owner. Only the name, date and image are public.
 
 ## Step 6. Delete the share
 

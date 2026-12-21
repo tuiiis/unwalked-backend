@@ -2,6 +2,13 @@
 
 All notable changes to the API are listed here. The format follows Keep a Changelog and versions follow semantic versioning.
 
+## [1.7.0] - 2026-12-21
+
+### Added
+
+- Shares: `GET /s/{id}` is the web page behind a share link. It shows the achievement name, date and image without the app, with Open Graph tags for link previews
+- Shares: `pageUrl` in `ShareResponse` is the absolute link to that page
+
 ## [1.6.0] - 2026-12-02
 
 ### Added

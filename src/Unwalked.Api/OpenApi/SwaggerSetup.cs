@@ -25,7 +25,7 @@ public static class SwaggerSetup
             options.SwaggerDoc(DocumentName, new OpenApiInfo
             {
                 Title = "Places and sharing API",
-                Version = "1.6.0",
+                Version = "1.7.0",
                 Description = "Place catalogue queries, catalogue areas, walking routes, achievement share links and anonymous recommendation feedback for the mobile app.",
                 Contact = new OpenApiContact { Name = "Tatsiana Halaburda", Url = new Uri("https://github.com/tuiiis") },
                 License = new OpenApiLicense { Name = "MIT", Url = new Uri("https://opensource.org/licenses/MIT") },
@@ -74,6 +74,11 @@ public static class SwaggerSetup
         {
             foreach (var (statusCode, response) in operation.Responses.Where(entry => IsError(entry.Key)))
             {
+                if (response.Content.Keys.Any(IsPage))
+                {
+                    continue;
+                }
+
                 var schema = response.Content.Values.Select(media => media.Schema).FirstOrDefault(schema => schema is not null)
                     ?? ProblemDetailsSchema(context);
                 response.Content = new Dictionary<string, OpenApiMediaType> { [ProblemJson] = new() { Schema = schema } };
@@ -86,6 +91,9 @@ public static class SwaggerSetup
                 Content = new Dictionary<string, OpenApiMediaType> { [ProblemJson] = new() { Schema = ProblemDetailsSchema(context) } },
             });
         }
+
+        private static bool IsPage(string mediaType) =>
+            mediaType.StartsWith("text/", StringComparison.Ordinal);
 
         private static bool IsError(string statusCode) =>
             int.TryParse(statusCode, out var code) && code >= 400;
@@ -136,6 +144,7 @@ public static class SwaggerSetup
             ["Places"] = "Read-only place catalogue built from Overture Places and, for areas loaded on request, OpenStreetMap.",
             ["Routes"] = "Walking routes from OpenStreetMap data.",
             ["Shares"] = "Public achievement links.",
+            ["SharePage"] = "The web page behind a share link, for people without the app.",
         };
 
         public void Apply(OpenApiDocument document, DocumentFilterContext context)

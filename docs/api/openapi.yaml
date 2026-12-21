@@ -8,7 +8,7 @@ info:
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
-  version: '1.6.0'
+  version: '1.7.0'
 servers:
   - url: /
     description: The host that serves this document
@@ -1190,6 +1190,41 @@ paths:
                     traceId: 0HNQ6B3DSL1FA:00000001
       security:
         - { }
+  '/s/{id}':
+    get:
+      tags:
+        - SharePage
+      summary: The public web page of a shared achievement.
+      description: 'Anonymous. Returns an HTML page with the achievement name, date and image, and Open Graph tags for link previews. A removed share answers 404 with a short HTML page.'
+      operationId: showSharePage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            text/html:
+              schema:
+                type: string
+        '404':
+          description: Not Found
+          content:
+            text/html:
+              schema:
+                type: string
+        '500':
+          description: Unexpected server error. The body carries a traceId to quote in bug reports.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
   /api/v1/shares:
     post:
       tags:
@@ -1226,6 +1261,7 @@ paths:
                     achievementName: 10 new streets in November
                     achievedOn: '2026-11-21'
                     imageUrl: /api/v1/shares/185affbe-18ad-4510-a624-8945c4c100ff/image
+                    pageUrl: https://unwalked-api-7820623db8c8.herokuapp.com/s/185affbe-18ad-4510-a624-8945c4c100ff
                     createdAt: '2026-11-21T23:10:29.5148956+00:00'
         '400':
           description: The request is invalid. 'errors' maps each invalid field to its messages.
@@ -1311,6 +1347,7 @@ paths:
                     achievementName: 10 new streets in November
                     achievedOn: '2026-11-21'
                     imageUrl: /api/v1/shares/185affbe-18ad-4510-a624-8945c4c100ff/image
+                    pageUrl: https://unwalked-api-7820623db8c8.herokuapp.com/s/185affbe-18ad-4510-a624-8945c4c100ff
                     createdAt: '2026-11-21T23:10:29.5148956+00:00'
         '404':
           description: The resource does not exist or is not owned by the caller.
@@ -1815,6 +1852,7 @@ components:
         - createdAt
         - id
         - imageUrl
+        - pageUrl
       type: object
       properties:
         id:
@@ -1826,6 +1864,8 @@ components:
           type: string
           format: date
         imageUrl:
+          type: string
+        pageUrl:
           type: string
         createdAt:
           type: string
@@ -1924,5 +1964,7 @@ tags:
     description: 'Read-only place catalogue built from Overture Places and, for areas loaded on request, OpenStreetMap.'
   - name: Routes
     description: Walking routes from OpenStreetMap data.
+  - name: SharePage
+    description: 'The web page behind a share link, for people without the app.'
   - name: Shares
     description: Public achievement links.

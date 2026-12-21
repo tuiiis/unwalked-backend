@@ -58,6 +58,9 @@ Base path: `/api/v1`. All bodies are JSON in UTF-8. Errors are `application/prob
 | GET | `/shares/{id}` | `getShare` | None | 200 `ShareResponse` | 404 |
 | GET | `/shares/{id}/image` | `getShareImage` | None | 200 image bytes | 404 |
 | DELETE | `/shares/{id}` | `deleteShare` | Bearer | 204 | 401, 404 |
+| GET | `/s/{id}` | `showSharePage` | None | 200 HTML page | 404 HTML page |
+
+The share page lives outside `/api/v1`, so the link stays short.
 
 Every operation can also answer 500.
 
@@ -73,6 +76,6 @@ Every operation can also answer 500.
 | `SubmitFeedbackRequest` | `eventId` (UUID), `recommendationType`, `action` (`accepted`, `dismissed`, `visited`), `category` |
 | `FeedbackStatsResponse` | `from`, `to`, `types[]` with `accepted`, `dismissed`, `visited`, `acceptanceRate`, `visitRate` |
 | `CreateShareRequest` | `achievementName` (1 to 80 characters), `achievedOn` (not in the future), `image.contentType`, `image.data` (base64, at most 300 KB) |
-| `ShareResponse` | `id`, `achievementName`, `achievedOn`, `imageUrl`, `createdAt` |
+| `ShareResponse` | `id`, `achievementName`, `achievedOn`, `imageUrl`, `pageUrl` (absolute), `createdAt` |
 
 Recommendation types: `nearby_new_place`, `along_habitual_route`, `unvisited_cell`, `walking_route`.

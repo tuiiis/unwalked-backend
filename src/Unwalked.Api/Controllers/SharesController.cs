@@ -61,5 +61,5 @@ public sealed class SharesController(ShareService shares) : ControllerBase
     }
 
     private ShareResponse ToResponse(ShareDetails share) =>
-        ShareResponse.From(share, Url.Action(nameof(GetImage), new { id = share.Id })!);
+        ShareResponse.From(share, Url.Action(nameof(GetImage), new { id = share.Id })!, Url.Action(nameof(SharePageController.Show), "SharePage", new { id = share.Id }, Request.Scheme)!);
 }

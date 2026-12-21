@@ -30,7 +30,7 @@ internal sealed class ExamplesFilter : IOperationFilter
         """;
 
     private const string Share = """
-        {"id":"185affbe-18ad-4510-a624-8945c4c100ff","achievementName":"10 new streets in November","achievedOn":"2026-11-21","imageUrl":"/api/v1/shares/185affbe-18ad-4510-a624-8945c4c100ff/image","createdAt":"2026-11-21T23:10:29.5148956+00:00"}
+        {"id":"185affbe-18ad-4510-a624-8945c4c100ff","achievementName":"10 new streets in November","achievedOn":"2026-11-21","imageUrl":"/api/v1/shares/185affbe-18ad-4510-a624-8945c4c100ff/image","pageUrl":"https://unwalked-api-7820623db8c8.herokuapp.com/s/185affbe-18ad-4510-a624-8945c4c100ff","createdAt":"2026-11-21T23:10:29.5148956+00:00"}
         """;
 
     private static readonly Dictionary<string, OperationExamples> Catalogue = new()

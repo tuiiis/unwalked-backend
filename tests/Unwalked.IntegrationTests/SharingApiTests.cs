@@ -74,6 +74,43 @@ public class SharingApiTests : ApiTestBase
     }
 
     [Test]
+    public async Task SharePage_OpensWithoutTheAppAndEscapesTheName()
+    {
+        var owner = await RegisterAndLoginAsync();
+        var created = await Client.SendAsync(Authorized(HttpMethod.Post, "/api/v1/shares", owner, ShareBody("500 <b>streets</b>")));
+        var share = await ReadJsonAsync(created);
+        var id = share["id"]!.GetValue<string>();
+        var pageUrl = new Uri(share["pageUrl"]!.GetValue<string>());
+
+        var page = await Client.GetAsync(pageUrl.PathAndQuery);
+        var html = await page.Content.ReadAsStringAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pageUrl.IsAbsoluteUri && pageUrl.AbsolutePath == $"/s/{id}", Is.True);
+            Assert.That(page.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(page.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/html"));
+            Assert.That(html, Does.Contain("500 &lt;b&gt;streets&lt;/b&gt;"));
+            Assert.That(html, Does.Not.Contain("<b>streets"));
+            Assert.That(html, Does.Contain($"<meta property=\"og:image\" content=\"http://localhost/api/v1/shares/{id}/image\">"));
+            Assert.That(html, Does.Contain("17 October 2026"));
+        });
+    }
+
+    [Test]
+    public async Task SharePage_AnswersNotFoundWithAPageForRemovedShares()
+    {
+        var page = await Client.GetAsync($"/s/{Guid.NewGuid()}");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(page.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(page.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/html"));
+            Assert.That(await page.Content.ReadAsStringAsync(), Does.Contain("no longer shared"));
+        });
+    }
+
+    [Test]
     public async Task DeleteAccount_RemovesSharesAndRetiresTheToken()
     {
         var owner = await RegisterAndLoginAsync();

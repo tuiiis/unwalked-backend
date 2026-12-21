@@ -17,13 +17,13 @@ public sealed record CreateShareRequest(
     [Required] ShareImageRequest Image);
 
 /// <summary>
-/// Public data of a shared achievement with a link to its image.
+/// Public data of a shared achievement with a link to its image and the absolute link to its web page.
 /// </summary>
-public sealed record ShareResponse(Guid Id, string AchievementName, DateOnly AchievedOn, string ImageUrl, DateTimeOffset CreatedAt)
+public sealed record ShareResponse(Guid Id, string AchievementName, DateOnly AchievedOn, string ImageUrl, string PageUrl, DateTimeOffset CreatedAt)
 {
     /// <summary>
-    /// Builds the response from share details and the absolute image link.
+    /// Builds the response from share details, the image link and the page link.
     /// </summary>
-    public static ShareResponse From(ShareDetails share, string imageUrl) =>
-        new(share.Id, share.AchievementName, share.AchievedOn, imageUrl, share.CreatedAt);
+    public static ShareResponse From(ShareDetails share, string imageUrl, string pageUrl) =>
+        new(share.Id, share.AchievementName, share.AchievedOn, imageUrl, pageUrl, share.CreatedAt);
 }
