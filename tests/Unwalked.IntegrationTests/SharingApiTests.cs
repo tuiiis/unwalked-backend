@@ -94,6 +94,7 @@ public class SharingApiTests : ApiTestBase
             Assert.That(html, Does.Not.Contain("<b>streets"));
             Assert.That(html, Does.Contain($"<meta property=\"og:image\" content=\"http://localhost/api/v1/shares/{id}/image\">"));
             Assert.That(html, Does.Contain("17 October 2026"));
+            Assert.That(html, Does.Contain("href=\"https://github.com/tuiiis/unwalked-android/releases/latest\""));
         });
     }
 
